@@ -1,3 +1,5 @@
+import type { TestCaseError } from '@typescript-eslint/rule-tester';
+
 import { toRuleTesterModule } from '@mnaoumov/typescript-dev-toolkit/linters/eslint-rules/rule-tester-helper';
 import { RuleTester } from '@typescript-eslint/rule-tester';
 import {
@@ -19,16 +21,7 @@ const ruleTester = new RuleTester();
 
 const LOCALE_FILE_NAME = 'src/i18n/locales/en.ts';
 
-interface ExpectedError {
-  readonly data: ExpectedErrorData;
-  readonly messageId: string;
-}
-
-interface ExpectedErrorData {
-  readonly word: string;
-}
-
-function error(word: string): ExpectedError {
+function error(word: string): TestCaseError<string> {
   return { data: { word }, messageId: MESSAGE_ID };
 }
 
