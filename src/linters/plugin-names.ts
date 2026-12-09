@@ -30,6 +30,7 @@ import { join } from 'node:path';
 export const MNAOUMOV_PLUGIN_NAMES: readonly string[] = [
   'Advanced Debug Mode',
   'Advanced Exclude',
+  'Advanced Link Format',
   'Advanced Markdown Export',
   'Advanced Metadata Cache',
   'Advanced Note Composer',
