@@ -339,7 +339,7 @@
     "@babel/core": "7.29.13",
     "@commitlint/cli": "^21.3.0",
     "@jest/globals": "^30.5.2",
-    "@mnaoumov/obsidian-lib": "^13.1.0",
+    "@mnaoumov/obsidian-lib": "^13.2.0",
     "@mnaoumov/typescript-dev-toolkit": "^14.1.0",
     "@obsidian-typings/obsidian-public-latest": "^6.66.0",
     "@parcel/config-default": "^2.16.4",
