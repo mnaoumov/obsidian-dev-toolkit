@@ -197,7 +197,15 @@ export async function buildObsidianPlugin(params: BuildObsidianPluginParams): Pr
     ...(isProductionBuild && lineLimit !== false && { lineLimit }),
     logLevel: 'info',
     mainFields: ['main', 'module'],
-    minify: isProductionBuild,
+    /*
+     * Whitespace and syntax only: identifiers keep their names. Microsoft Defender scans a `main.js` with
+     * shortened identifiers many times longer, and Obsidian opens two copies at startup (the vault file and
+     * its `plugin-scripts` copy). Measured 2026-12-07 on a Windows 11 VM with `custom-attachment-location`
+     * 17.5.0: about 1,000 ms of scanning per copy minified, about 70 ms with names kept, for a file 26% larger.
+     * `platform: 'neutral'` never defined `process.env.NODE_ENV`, so dropping full `minify` changes no define.
+     */
+    minifySyntax: isProductionBuild,
+    minifyWhitespace: isProductionBuild,
     outfile: distPath,
     platform: 'neutral',
     plugins: [
