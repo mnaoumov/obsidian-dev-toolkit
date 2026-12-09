@@ -126,6 +126,40 @@ The shared config also enables `hotkey-as-code`: a hotkey is one code span over 
 
 It leaves alone a key joined to a mouse action, `` `Alt` + click ``, and code names joined by `+` in prose, `` `loadPlugin` + `manifests` ``, whose first span is no modifier.
 
+## Properties in user-facing text
+
+Since Obsidian 1.4, the word Obsidian shows users for the key-value data at the top of a note is **properties**: the Properties view, the `Properties` core plugin and the help page all use it. `frontmatter` is the name of the storage format and the word the API uses (`frontmatter`, `processFrontMatter`, `FrontMatterCache`). So text a user reads says properties, and keeps `frontmatter` for the raw YAML block itself, for code and for the API.
+
+The shared Markdown config enables `no-user-facing-frontmatter`, which reports `frontmatter`, `front matter` and `front-matter` in the prose of a Markdown file: paragraphs, lists, tables, headings and link text. It leaves alone code spans and code blocks, block quotes (the quoted words are somebody else's), link destinations, wikilinks and URLs, and the YAML block at the top of the file. It skips `AGENTS.md`, `CLAUDE.md` and `CHANGELOG.md`, whose readers are developers or whose entries are already published. The shared `ESLint` config enables the rule of the same name, which reads the strings a user sees: `new Notice(...)`, `setName`, `setDesc`, `setText`, `appendText`, `setTitle`, `setPlaceholder` and `setTooltip`, the `text` of `createEl`, `createDiv` and `createSpan`, a command's `name` in `addCommand`, and every value in a translation file under `i18n/locales/`.
+
+Both rules allow:
+
+1. the names of the plugins whose subject is the raw YAML, `Frontmatter Markdown Links` and `Preserve Frontmatter Formatting`;
+2. the gloss "properties (the YAML `frontmatter` at the top of the note)", once in a Markdown file and in any UI string, which ties the two words together at the first mention;
+3. in the `ESLint` rule, a setting description that also says properties, so that Obsidian's settings search finds the setting under either word: `setDesc('How the properties (frontmatter) of merged notes are combined.')`;
+4. the phrases your project lists in `allowedPhrases`, matched without regard to case, for text that really is about the raw YAML.
+
+Neither rule fixes anything, since the sentence has to be rewritten around the new word. A setting label says properties alone (`Properties merge strategy`); keep its stored setting key as it is. In `scripts/markdownlint-cli2-config.ts`, extend the allowed phrases, or skip a file with `excludedFiles` (a file name or a path from the repository root):
+
+```ts
+import type { MarkdownlintCli2ConfigurationSchema as MarkdownlintCli2ConfigSchema } from '@mnaoumov/typescript-dev-toolkit/linters/markdownlint-types/@types/markdownlint-cli2-config-schema';
+
+import { obsidianMarkdownlintCli2Config } from '@mnaoumov/obsidian-dev-toolkit/linters/markdownlint-cli2-config';
+
+export const config: MarkdownlintCli2ConfigSchema = {
+  ...obsidianMarkdownlintCli2Config,
+  config: {
+    ...obsidianMarkdownlintCli2Config.config,
+    'no-user-facing-frontmatter': {
+      allowedPhrases: ['frontmatter delimiters'],
+      excludedFiles: ['docs/yaml-format.md']
+    }
+  }
+};
+```
+
+The `ESLint` rule takes the same `allowedPhrases` option as `'obsidian-dev-toolkit/no-user-facing-frontmatter': ['error', { allowedPhrases: [...] }]`.
+
 ## Plugin README shape
 
 The shared config also enables `plugin-readme-shape`, which checks the repository-root `README.md` of a plugin (a project with a `manifest.json` and a `src/main.ts`). Every other Markdown file, and the README of a project that is not a plugin, is left alone. Nothing it reports is fixable, since each finding needs prose.

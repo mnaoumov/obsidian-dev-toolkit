@@ -21,6 +21,10 @@ import {
   mobileScreenshotStatusBarRule
 } from './markdownlint-rules/mobile-screenshot-status-bar.ts';
 import {
+  NO_USER_FACING_FRONTMATTER_RULE_NAME,
+  noUserFacingFrontmatterRule
+} from './markdownlint-rules/no-user-facing-frontmatter.ts';
+import {
   PLUGIN_NAME_AS_CODE_RULE_NAME,
   pluginNameAsCodeRule
 } from './markdownlint-rules/plugin-name-as-code.ts';
@@ -42,18 +46,19 @@ describe('obsidianMarkdownlintCli2Config', () => {
   });
 
   it('should register the name rules and the README rule, switched on', () => {
-    expect(obsidianMarkdownlintCli2Config.customRules).toEqual([...(obsidianDevUtilsConfig.customRules ?? []), commandNameAsCodeRule, hotkeyAsCodeRule, mobileScreenshotStatusBarRule, pluginNameAsCodeRule, pluginReadmeShapeRule, toolNameAsCodeRule]);
+    expect(obsidianMarkdownlintCli2Config.customRules).toEqual([...(obsidianDevUtilsConfig.customRules ?? []), commandNameAsCodeRule, hotkeyAsCodeRule, mobileScreenshotStatusBarRule, noUserFacingFrontmatterRule, pluginNameAsCodeRule, pluginReadmeShapeRule, toolNameAsCodeRule]);
     expect(obsidianMarkdownlintCli2Config.config?.[COMMAND_NAME_AS_CODE_RULE_NAME]).toBe(true);
     expect(obsidianMarkdownlintCli2Config.config?.[HOTKEY_AS_CODE_RULE_NAME]).toBe(true);
     expect(obsidianMarkdownlintCli2Config.config?.[MOBILE_SCREENSHOT_STATUS_BAR_RULE_NAME]).toBe(true);
+    expect(obsidianMarkdownlintCli2Config.config?.[NO_USER_FACING_FRONTMATTER_RULE_NAME]).toBe(true);
     expect(obsidianMarkdownlintCli2Config.config?.[PLUGIN_NAME_AS_CODE_RULE_NAME]).toBe(true);
     expect(obsidianMarkdownlintCli2Config.config?.[PLUGIN_README_SHAPE_RULE_NAME]).toBe(true);
   });
 
-  it('should register the six Markdown rules when the generic configuration has no custom rules', async () => {
+  it('should register the seven Markdown rules when the generic configuration has no custom rules', async () => {
     vi.resetModules();
     vi.doMock('@mnaoumov/typescript-dev-toolkit/linters/markdownlint-cli2-config', () => ({ obsidianDevUtilsConfig: { config: {} } }));
     const { obsidianMarkdownlintCli2Config: config } = await import('./markdownlint-cli2-config.ts');
-    expect(config.customRules).toHaveLength(6);
+    expect(config.customRules).toHaveLength(7);
   });
 });

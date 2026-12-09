@@ -20,7 +20,7 @@ It commits NO plugin `data.json`, no `Invocables/` placeholder, no `demo-vault-h
 ## Authoring rules (machine-checked)
 
 1. Every note opens with an `# H1`, then 1-3 sentences of what the feature does, in behavior terms.
-2. Links between notes are `[Text](<./NN Name.md>)`, never `[[wikilinks]]`. A note whose subject IS a wikilink says so: `<!-- obsidian-dev-toolkit-disable-next-line demo-vault-validation/no-wikilinks -- <reason> -->`, or the `obsidian-dev-toolkit:` frontmatter key `demo-vault-validation: { allow-wikilinks: <reason> }`.
+2. Links between notes are `[Text](<./NN Name.md>)`, never `[[wikilinks]]`. A note whose subject IS a wikilink says so: `<!-- obsidian-dev-toolkit-disable-next-line demo-vault-validation/no-wikilinks -- <reason> -->`, or the `obsidian-dev-toolkit:` property `demo-vault-validation: { allow-wikilinks: <reason> }`.
 3. No `[Docs](...)` line: the note is the documentation.
 4. `00 Start.md` is a getting-started narrative with an index; every other note is reachable from it.
 5. Every `Try it` section has a `code-button` that performs its setup. One that cannot be scripted carries `<!-- obsidian-dev-toolkit-disable-next-line demo-vault-validation/try-it-code-button -- <reason> -->` on its heading.
@@ -33,7 +33,7 @@ The first example also says, in prose, that the rectangle is a button, that clic
 - `src/demo-vault-buttons.demo-vault.integration.test.ts` calls `registerDemoVaultButtonSuite()` from `@mnaoumov/obsidian-dev-toolkit/demo-vault-buttons`: it clicks every button in a real Obsidian. It needs a global setup built on `buildDemoVaultPopulate` and an `integration-tests:demo-vault` project, listed in `scripts/test-integration.ts`. Run it alone with `npx vitest run --project integration-tests:demo-vault`.
 - `npm run release` archives the vault into `dist/build/<plugin-id>-demo-vault.zip`, with the built plugin and `demo-vault-helper` injected, and attaches it to the release. `--no-demo-vault` skips it.
 - `npx archive-demo-vault` builds the same archive without a release, after `npm run build`.
-- `buildPluginDocsSite` from `@mnaoumov/obsidian-dev-toolkit/docs-site/plugin-docs-site` builds the vault into the plugin's `Starlight` documentation site: `00 Start.md` is the index, root notes are the guides, and a `code-button` note gets a try-me aside. `obsidian-dev-toolkit: docs-site: publish: false` in a note's frontmatter leaves it out of the site.
+- `buildPluginDocsSite` from `@mnaoumov/obsidian-dev-toolkit/docs-site/plugin-docs-site` builds the vault into the plugin's `Starlight` documentation site: `00 Start.md` is the index, root notes are the guides, and a `code-button` note gets a try-me aside. `obsidian-dev-toolkit: docs-site: publish: false` in a note's properties leaves it out of the site.
 
 ## Traps
 
