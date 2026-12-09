@@ -245,6 +245,7 @@
     "selectionchange",
     "setext",
     "seti",
+    "shellcheck",
     "shippability",
     "shlex",
     "shumadrid",

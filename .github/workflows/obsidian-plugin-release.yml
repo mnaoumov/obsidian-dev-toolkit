@@ -404,6 +404,7 @@ jobs:
         run: |
           "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot-load -no-snapshot-save -dns-server 8.8.8.8 -no-window > emulator.log 2>&1 &
           adb wait-for-device
+          # shellcheck disable=SC2016 # the guest's shell expands it, not this one
           adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
           adb shell settings put global hide_error_dialogs 1
           adb devices
