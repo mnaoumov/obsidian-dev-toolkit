@@ -520,6 +520,21 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * UI text says "properties", as Obsidian does; "frontmatter" stays for the raw YAML block, code and the API. Read
+       * in notices, setting names and descriptions, element text, command names and translation files. A project
+       * whose UI is about the raw YAML passes `{ allowedPhrases: [...] }`. Tests are exempt: a fixture may say anything.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/no-user-facing-frontmatter': 'error'
+      }
+    },
+    {
+      /*
        * A translated sentence is one string with named placeholders, never `part1` + an inline value + `part2`: a
        * translator cannot reorder fragments. Only the translation files under an `i18n/locales/` folder are checked,
        * since `part1` is an ordinary key anywhere else. Tests are exempt.

@@ -22,6 +22,10 @@ import {
   mobileScreenshotStatusBarRule
 } from './markdownlint-rules/mobile-screenshot-status-bar.ts';
 import {
+  NO_USER_FACING_FRONTMATTER_RULE_NAME,
+  noUserFacingFrontmatterRule
+} from './markdownlint-rules/no-user-facing-frontmatter.ts';
+import {
   PLUGIN_NAME_AS_CODE_RULE_NAME,
   pluginNameAsCodeRule
 } from './markdownlint-rules/plugin-name-as-code.ts';
@@ -51,6 +55,10 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     // Checks only a plugin's repository-root README.md, and through it every committed
     // `images/screenshots/screenshot-mobile-*.png`. A frame it misreads goes in `{ excludedFiles: [...] }`.
     [MOBILE_SCREENSHOT_STATUS_BAR_RULE_NAME]: true,
+    // User-facing text says "properties"; "frontmatter" only for the raw YAML block, code and the API. A repository
+    // whose text is about the raw YAML overrides this key with `{ allowedPhrases: [...] }`, and skips a file with
+    // `{ excludedFiles: [...] }`; `AGENTS.md`, `CHANGELOG.md` and `CLAUDE.md` are skipped already.
+    [NO_USER_FACING_FRONTMATTER_RULE_NAME]: true,
     [PLUGIN_NAME_AS_CODE_RULE_NAME]: true,
     // Checks only a plugin's repository-root README.md, and its skeleton only once it has a `## Quick start` section. A
     // plugin exempt from the Documentation list's debugging entry overrides this key with
@@ -63,6 +71,7 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     commandNameAsCodeRule,
     hotkeyAsCodeRule,
     mobileScreenshotStatusBarRule,
+    noUserFacingFrontmatterRule,
     pluginNameAsCodeRule,
     pluginReadmeShapeRule,
     toolNameAsCodeRule

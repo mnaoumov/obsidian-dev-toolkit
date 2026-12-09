@@ -14,10 +14,17 @@ export const config: MarkdownlintCli2ConfigSchema = {
     ...obsidianMarkdownlintCli2Config.config,
     // Turned ON here, against the shared default of OFF: every paragraph in this repository's markdown is one
     // physical line, and the rule is what keeps hard wrapping from coming back.
-    'no-soft-break-in-paragraph': true
+    'no-soft-break-in-paragraph': true,
+    // Three sentences of the guides are about the raw YAML block of a Markdown file (a skill's `SKILL.md`, a file the
+    // linters skip), not a note's properties, so they keep the word.
+    'no-user-facing-frontmatter': {
+      allowedPhrases: ['a frontmatter field', 'in the frontmatter and plain Markdown', 'HTML, front matter, URLs']
+    }
   },
   ignores: [
     ...(obsidianMarkdownlintCli2Config.ignores ?? []),
+    // The fixtures of the `no-user-facing-frontmatter` test: the failing one fails on purpose.
+    'test-fixtures/no-user-facing-frontmatter/*.md',
     // The plain request a Claude Code eval sends to the model, not a document: a heading would change the request.
     'plugins/*/evals/*/prompt.md'
   ]

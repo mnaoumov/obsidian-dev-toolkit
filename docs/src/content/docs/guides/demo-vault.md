@@ -170,7 +170,7 @@ const repo = await getCommunityPluginRepo('my-plugin'); // e.g. 'owner/my-plugin
 The demo vault is not a set of samples sitting beside the documentation — it **is** the documentation, read either in Obsidian or straight from `GitHub` by someone who has not installed the plugin. That second reader is what the following rules protect, and the [coverage suite](#keeping-the-vault-honest) enforces them:
 
 1. **Every note opens with an `# H1`, then 1-3 sentences of what it does and why you would want it** — in behavior terms, not technical nouns. A note that goes from its title straight to a button teaches nothing to a reader who does not already know the feature.
-2. **Links between notes are `[Text](<./NN Name.md>)`, never `[[wikilinks]]`.** A wikilink renders as literal brackets on `GitHub` and leads nowhere. Angle brackets keep a name with spaces intact. Wikilinks shown *inside* a code fence or inline code are sample text and are fine. A note whose **subject** is the wikilink — an embed spelling the reader is being taught to type, a frontmatter property value that contrasts with a Markdown link, a fixture that must keep the wikilink a command is meant to leave alone, a link the reader clicks while it still resolves to nothing — says so itself, with the reason, in one of two forms modelled on `ESLint`'s.
+2. **Links between notes are `[Text](<./NN Name.md>)`, never `[[wikilinks]]`.** A wikilink renders as literal brackets on `GitHub` and leads nowhere. Angle brackets keep a name with spaces intact. Wikilinks shown *inside* a code fence or inline code are sample text and are fine. A note whose **subject** is the wikilink — an embed spelling the reader is being taught to type, a property value that contrasts with a Markdown link, a fixture that must keep the wikilink a command is meant to leave alone, a link the reader clicks while it still resolves to nothing — says so itself, with the reason, in one of two forms modelled on `ESLint`'s.
 
    Per line or per region, as an HTML comment (invisible in Obsidian *and* on `GitHub` — the spelling already used for `markdownlint-disable-next-line`):
 
@@ -183,7 +183,7 @@ The demo vault is not a set of samples sitting beside the documentation — it *
    <!-- obsidian-dev-toolkit-enable demo-vault-validation/no-wikilinks -->
    ```
 
-   Per note, in its frontmatter — the only form that reaches a wikilink **inside** frontmatter, where a comment cannot go:
+   Per note, in its properties — the only form that reaches a wikilink **inside** a property, where a comment cannot go:
 
    ```yaml
    ---
@@ -193,7 +193,7 @@ The demo vault is not a set of samples sitting beside the documentation — it *
    ---
    ```
 
-   Either exempts the note from the wikilink rule only; the rest still apply. A declaration with no reason, one covering no wikilink, a region never enabled again, or a misspelled directive all fail the suite — an exemption nobody can justify, that nothing needs any more, or that silently does nothing is worse than none. Before 4.0.0 both forms were spelled with the retired `obsidian-dev-utils` prefix; that spelling is no longer read, and the suite reports every directive and frontmatter key still written with it, naming the `obsidian-dev-toolkit` spelling to write instead.
+   Either exempts the note from the wikilink rule only; the rest still apply. A declaration with no reason, one covering no wikilink, a region never enabled again, or a misspelled directive all fail the suite — an exemption nobody can justify, that nothing needs any more, or that silently does nothing is worse than none. Before 4.0.0 both forms were spelled with the retired `obsidian-dev-utils` prefix; that spelling is no longer read, and the suite reports every directive and property still written with it, naming the `obsidian-dev-toolkit` spelling to write instead.
 3. **No `[Docs](…)` link line.** The note is the docs; a line pointing elsewhere for the real explanation is the shape this convention exists to remove.
 4. **`00 Start.md` is a getting-started narrative**, not a bare list — what the vault is, one concrete first success, then an index grouped under headings with a one-line description per entry. Every other note must be reachable from it.
 5. **The first success spells out the mechanics**, because a first-time reader has never seen `CodeScript Toolkit`: a code button renders as a captioned rectangle, **clicking it runs the code**, the result appears below it, and the `</>` toggle beside it reveals the source. Nothing about a coloured rectangle says "button" to someone who does not already know — say it once, in the first example, instead of assuming it.
@@ -421,7 +421,7 @@ The demo vault can also be the plugin's documentation site, built with the same 
 - **Links follow the notes.** A Markdown link to a note (`[Central topic](<./Topics/Central topic.md>)`, the angle-bracket form included), a wikilink and a link to a heading point at the note's page, and a link or embed whose target is missing renders as its text. A linked or embedded file other than a note, one under `_assets` included, is copied into the site and linked, and an embedded image or video is shown.
 - **Obsidian syntax becomes `Starlight` syntax.** A callout becomes an aside, with its title, `%%comments%%` and block ids are dropped, `==highlights==` become marks, and a note's properties are shown as a YAML block.
 - **A plugin's own code block languages can be highlighted as the language inside them.** The site's highlighter does not know a block language such as `dataview` or `ad-note`, so it shows the block as plain text and the build warns once per block. Map each to the language its content is written in with `codeBlockLanguages` in the site's configuration, for example `{ 'advanced-metadata-cache': 'yaml', 'ad-*': 'md' }`: a key ending in `*` matches every language starting with the rest of it, an exact key wins over a pattern, and the rest of the fence's info string, such as a `title`, is kept.
-- **A note with a `code-button` block is a try-me note.** Its buttons are shown as code titled with their caption, under a "Try this in Obsidian" aside linking the demo-vault page. The frontmatter decides it outright, and can also leave a note out of the site, for a note the site cannot carry, such as one that links to a misspelled website on purpose:
+- **A note with a `code-button` block is a try-me note.** Its buttons are shown as code titled with their caption, under a "Try this in Obsidian" aside linking the demo-vault page. A property decides it outright, and can also leave a note out of the site, for a note the site cannot carry, such as one that links to a misspelled website on purpose:
 
 ```yaml
 obsidian-dev-toolkit:
