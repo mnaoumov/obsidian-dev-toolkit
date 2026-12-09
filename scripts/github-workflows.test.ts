@@ -215,6 +215,7 @@ describe('the reusable workflows', () => {
       expect(release.jobs['android']?.if).toBe('inputs.bump != \'\' && inputs.android-integration-command != \'\'');
       // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
       expect(getJobStep(release, 'android', 'Checkout').with?.['ref']).toBe('${{ needs.gate.outputs.base-sha }}');
+      expect(getJobStep(release, 'android', 'Build')).toEqual(getJobStep(release, 'build', 'Build'));
     });
 
     it('should build and release a pushed tag in tag mode, and the tag push-tag pushed in bump mode', async () => {
