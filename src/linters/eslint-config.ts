@@ -610,6 +610,23 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A plugin takes over built-in commands through `CoreCommandReplacementComponent` from `@mnaoumov/obsidian-lib`,
+       * never by patching `app.commands.findCommand` / `listCommands` or writing `app.commands.commands` itself, and the
+       * setting the component reads defaults to `false`, so the user's hotkeys stay on the built-in commands until the
+       * user accepts the offer. Tests are exempt: they patch a fake command manager.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/core-command-replacement-default-off': 'error',
+        'obsidian-dev-toolkit/prefer-core-command-replacement-component': 'error'
+      }
+    },
+    {
+      /*
        * The view of a type is read through the `@mnaoumov/obsidian-lib/view-of-type` helpers, never as
        * `getLeavesOfType(type)[0]?.view`, which can be a deferred placeholder, or a hand-rolled `!leaf.isDeferred`
        * lookup, which misses an unknown-view stand-in. Tests are exempt: they build their own leaves.

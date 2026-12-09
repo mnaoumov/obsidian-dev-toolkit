@@ -18,6 +18,7 @@ describe('obsidianDevToolkitPlugin', () => {
   it('should carry the Obsidian rules alone', () => {
     expect(Object.keys(obsidianDevToolkitPlugin.rules ?? {}).sort()).toEqual([
       'command-name-as-code-in-ui',
+      'core-command-replacement-default-off',
       'manifest-description',
       'manifest-funding-url',
       'manifest-id',
@@ -36,6 +37,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'plugin-name-as-code-in-ui',
       'prefer-active-window',
       'prefer-component-ex',
+      'prefer-core-command-replacement-component',
       'prefer-for-each-window',
       'prefer-view-of-type',
       'require-component-suffix',
