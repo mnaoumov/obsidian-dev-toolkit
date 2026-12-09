@@ -54,7 +54,7 @@ permissions:
 
 jobs:
   ci:
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@3.0.0
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@15.2.0
 ```
 
 The `ci` job checks out the repository, installs the dependencies and runs the gate. The `badge` job runs only to publish the coverage badge.
@@ -83,7 +83,7 @@ permissions:
 
 jobs:
   release:
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@3.0.0
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@15.2.0
 ```
 
 To release, bump the version in `manifest.json`, `package.json` and `versions.json`, commit, then push a tag that is that version:
@@ -155,7 +155,7 @@ permissions:
 
 jobs:
   release:
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@14.2.0
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@15.2.0
     with:
       bump: ${{ inputs.bump }}
       dry-run: ${{ inputs.dry-run }}
@@ -218,7 +218,7 @@ permissions:
 
 jobs:
   attest:
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-attest-release-assets.yml@3.0.0
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-attest-release-assets.yml@15.2.0
 ```
 
 It downloads the assets of the published release and attests their build provenance. Its `tag` input names another release to attest; by default it is the release that triggered the run. Its job asks for exactly the three permissions above.
@@ -235,7 +235,7 @@ permissions:
 
 jobs:
   ci:
-    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@3.0.0
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@15.2.0
     with:
       coverage-badge: true
 ```
