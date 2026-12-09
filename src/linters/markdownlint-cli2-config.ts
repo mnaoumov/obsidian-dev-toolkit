@@ -18,6 +18,10 @@ import {
   hotkeyAsCodeRule
 } from './markdownlint-rules/hotkey-as-code.ts';
 import {
+  MOBILE_SCREENSHOT_STATUS_BAR_RULE_NAME,
+  mobileScreenshotStatusBarRule
+} from './markdownlint-rules/mobile-screenshot-status-bar.ts';
+import {
   PLUGIN_NAME_AS_CODE_RULE_NAME,
   pluginNameAsCodeRule
 } from './markdownlint-rules/plugin-name-as-code.ts';
@@ -44,6 +48,9 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     // same two options, plus `additionalCommandNames` / `excludedCommandNames`.
     [COMMAND_NAME_AS_CODE_RULE_NAME]: true,
     [HOTKEY_AS_CODE_RULE_NAME]: true,
+    // Checks only a plugin's repository-root README.md, and through it every committed
+    // `images/screenshots/screenshot-mobile-*.png`. A frame it misreads goes in `{ excludedFiles: [...] }`.
+    [MOBILE_SCREENSHOT_STATUS_BAR_RULE_NAME]: true,
     [PLUGIN_NAME_AS_CODE_RULE_NAME]: true,
     // Checks only a plugin's repository-root README.md, and its skeleton only once it has a `## Quick start` section. A
     // plugin exempt from the Documentation list's debugging entry overrides this key with
@@ -55,6 +62,7 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     ...(obsidianDevUtilsConfig.customRules ?? []),
     commandNameAsCodeRule,
     hotkeyAsCodeRule,
+    mobileScreenshotStatusBarRule,
     pluginNameAsCodeRule,
     pluginReadmeShapeRule,
     toolNameAsCodeRule

@@ -161,6 +161,25 @@ export const config = {
 };
 ```
 
+## Mobile screenshots without the live status bar
+
+The shared config also enables `mobile-screenshot-status-bar`. Through a plugin's repository-root `README.md`, it checks every committed `images/screenshots/screenshot-mobile-*.png`, whether or not the README shows it, and reports a frame whose top 48 px still hold the live Android status bar: the clock at the left, the radio and battery icons at the right. Such a frame changes on every re-capture, so it can never be reproduced. Run the device frame through `paintOutStatusBar` from `obsidian-integration-testing` before captioning it, and capture it again. A finding lands on the line naming the frame, or on line 1 when the README does not name it. Nothing it reports is fixable.
+
+A page capture has no status bar, so it passes: the rule looks for content at both edges of the band with nothing in the middle, where a page capture is either flat or carries content across the middle too. A pixel counts as content only when it differs from the top pixel of its own column, so a panel edge running down the whole band is not content. A plugin whose frames have another band height, or whose frame genuinely has that shape, sets the rule's options:
+
+```ts
+// scripts/markdownlint-cli2-config.ts
+import { obsidianMarkdownlintCli2Config } from '@mnaoumov/obsidian-dev-toolkit/linters/markdownlint-cli2-config';
+
+export const config = {
+  ...obsidianMarkdownlintCli2Config,
+  config: {
+    ...obsidianMarkdownlintCli2Config.config,
+    'mobile-screenshot-status-bar': { bandHeightInPixels: 48, excludedFiles: ['screenshot-mobile-9.png'] }
+  }
+};
+```
+
 ## Where to go next
 
 - [Commands](/obsidian-dev-toolkit/guides/cli-commands/): the plugin builder, the development build with hot reload, and the plugin release.
