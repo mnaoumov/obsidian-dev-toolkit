@@ -37,6 +37,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'prefer-active-window',
       'prefer-component-ex',
       'prefer-for-each-window',
+      'prefer-view-of-type',
       'require-component-suffix',
       'require-plugin-api-contract-schemas',
       'workaround-canary'

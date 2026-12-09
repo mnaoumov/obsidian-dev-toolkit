@@ -610,6 +610,21 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * The view of a type is read through the `@mnaoumov/obsidian-lib/view-of-type` helpers, never as
+       * `getLeavesOfType(type)[0]?.view`, which can be a deferred placeholder, or a hand-rolled `!leaf.isDeferred`
+       * lookup, which misses an unknown-view stand-in. Tests are exempt: they build their own leaves.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/prefer-view-of-type': 'error'
+      }
+    },
+    {
+      /*
        * A whole-vault walk a plugin starts while it loads (from `onload`, `onloadAsync` or an `onLayoutReady`
        * callback) runs before the metadata cache has finished indexing, so it reads an incomplete cache and slows
        * startup; it starts from `MetadataCacheReadyComponent` or after `await ensureMetadataCacheReady(app)` instead.
