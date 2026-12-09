@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 15.2.0
+
+This release has 3 new features. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- **linters:** add the `no-user-facing-frontmatter` rules
+- **linters:** add core command replacement rules
+- **linters:** add the `mobile-screenshot-status-bar` `markdownlint` rule
+
 ## 15.1.0
 
 This release has 3 new features, 2 fixes and 1 improvement. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
