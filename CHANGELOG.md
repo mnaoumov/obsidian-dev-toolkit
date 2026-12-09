@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 15.1.0
+
+This release has 3 new features, 2 fixes and 1 improvement. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **linters:** add the `prefer-view-of-type` `ESLint` rule
+- **release:** add an optional Android emulator leg to bump-mode releases
+- **release:** add release:ci to cut a release on CI from the command line
+
+### Fixed
+
+- **demo-vault-helper:** show the sandbox notice when `Folder Notes` cannot be installed
+- **release:** mark the guest-expanded boot wait for shellcheck
+
+### Improved
+
+- **bundlers:** keep identifier names in production builds
+
 ## 15.0.0
 
 This release has 1 breaking change and 2 fixes. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
