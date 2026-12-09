@@ -25,6 +25,7 @@ import { pluginNameAsCode } from './plugin-name-as-code.ts';
 import { preferActiveWindow } from './prefer-active-window.ts';
 import { preferComponentEx } from './prefer-component-ex.ts';
 import { preferForEachWindow } from './prefer-for-each-window.ts';
+import { preferViewOfType } from './prefer-view-of-type.ts';
 import { requireComponentSuffix } from './require-component-suffix.ts';
 import { requirePluginApiContractSchemas } from './require-plugin-api-contract-schemas.ts';
 import { workaroundCanary } from './workaround-canary.ts';
@@ -60,6 +61,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'prefer-active-window': preferActiveWindow,
     'prefer-component-ex': preferComponentEx,
     'prefer-for-each-window': preferForEachWindow,
+    'prefer-view-of-type': preferViewOfType,
     'require-component-suffix': requireComponentSuffix,
     'require-plugin-api-contract-schemas': requirePluginApiContractSchemas,
     'workaround-canary': workaroundCanary
