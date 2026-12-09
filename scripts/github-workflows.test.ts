@@ -82,7 +82,7 @@ const WORKFLOWS_FOLDER = resolve(import.meta.dirname, '../.github/workflows');
 const REUSABLE_WORKFLOWS = ['obsidian-plugin-ci.yml', 'obsidian-plugin-release.yml', 'obsidian-plugin-attest-release-assets.yml'];
 const BADGE_CONDITION = 'inputs.coverage-badge && github.event_name == \'push\' && github.ref == format(\'refs/heads/{0}\', github.event.repository.default_branch)';
 const SHARED_SETUP_STEPS = ['Resolve settings', 'Setup pnpm', 'Setup Bun', 'Enable Corepack', 'Setup Node.js'];
-const RELEASE_CODE_JOBS = ['gate', 'prepare', 'build'];
+const RELEASE_CODE_JOBS = ['gate', 'android', 'prepare', 'build'];
 const RELEASE_WRITE_JOBS = ['push-tag', 'release', 'publish-branch'];
 const BASH = findBash();
 // Every case under bash spawns processes, which a full gate slows by an order of magnitude while the other test projects
@@ -196,10 +196,25 @@ describe('the reusable workflows', () => {
     it('should run gate and prepare only in bump mode, and push nothing on a dry run', async () => {
       const release = await readWorkflow('obsidian-plugin-release.yml');
       expect(release.jobs['gate']?.if).toBe('inputs.bump != \'\'');
-      expect(release.jobs['prepare']?.needs).toBe('gate');
-      expect(release.jobs['prepare']?.if).toBeUndefined();
+      expect(release.jobs['prepare']?.needs).toEqual(['gate', 'android']);
+      expect(release.jobs['prepare']?.if).toBe(
+        // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+        '${{ !cancelled() && needs.gate.result == \'success\' && (needs.android.result == \'success\' || needs.android.result == \'skipped\') }}'
+      );
       expect(release.jobs['push-tag']?.needs).toEqual(['gate', 'prepare']);
-      expect(release.jobs['push-tag']?.if).toBe('inputs.bump != \'\' && !inputs.dry-run');
+      expect(release.jobs['push-tag']?.if).toBe(
+        // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+        '${{ !cancelled() && inputs.bump != \'\' && !inputs.dry-run && needs.prepare.result == \'success\' }}'
+      );
+    });
+
+    it('should run the Android leg only in bump mode with a command, on the gated commit', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      expect(release.on.workflow_call.inputs['android-integration-command']?.default).toBe('');
+      expect(release.jobs['android']?.needs).toBe('gate');
+      expect(release.jobs['android']?.if).toBe('inputs.bump != \'\' && inputs.android-integration-command != \'\'');
+      // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+      expect(getJobStep(release, 'android', 'Checkout').with?.['ref']).toBe('${{ needs.gate.outputs.base-sha }}');
     });
 
     it('should build and release a pushed tag in tag mode, and the tag push-tag pushed in bump mode', async () => {
@@ -730,6 +745,61 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       const result = await collect();
       expect(result.status).toBe(1);
       expect(result.output).toContain('::error::CHANGELOG.md has no section for 1.2.3');
+    });
+  });
+
+  describe('Find the Obsidian APK', () => {
+    interface ReleaseFlags {
+      readonly draft?: boolean;
+      readonly prerelease?: boolean;
+    }
+
+    async function findApk(releases: unknown[]): Promise<ReleaseStepResult> {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const binFolder = join(folder, 'bin');
+      await mkdir(binFolder, { recursive: true });
+      const releasesPath = join(folder, 'releases-fixture.json');
+      await writeFile(releasesPath, JSON.stringify(releases));
+      // `gh api` answers with the fixture, as the releases endpoint would.
+      await writeFile(join(binFolder, 'gh'), `#!/usr/bin/env bash\ncat "${toPosix(releasesPath)}"\n`, { mode: 0o755 });
+      const outputPath = join(folder, 'output');
+      await writeFile(outputPath, '');
+      const result = runStep(getRun(release, 'Find the Obsidian APK'), folder, {
+        GITHUB_OUTPUT: toPosix(outputPath),
+        PATH: `${binFolder}${delimiter}${process.env['PATH'] ?? ''}`
+      });
+      return { outputs: parseOutputs(await readFile(outputPath, 'utf-8')), result };
+    }
+
+    function makeRelease(tag: string, assetNames: string[], flags: ReleaseFlags = {}): unknown {
+      return {
+        assets: assetNames.map((name) => ({
+          // eslint-disable-next-line camelcase -- The field name of the GitHub releases API.
+          browser_download_url: `https://example.com/${tag}/${name}`,
+          name
+        })),
+        draft: flags.draft ?? false,
+        prerelease: flags.prerelease ?? false
+      };
+    }
+
+    it('should take the newest published release that carries an APK', async () => {
+      const { outputs, result } = await findApk([
+        makeRelease('v1.16.0', ['Obsidian-1.16.0.apk'], { draft: true }),
+        makeRelease('v1.15.2', ['Obsidian-1.15.2.apk'], { prerelease: true }),
+        makeRelease('v1.15.1', ['obsidian-1.15.1.tar.gz']),
+        makeRelease('v1.15.0', ['obsidian-1.15.0.tar.gz', 'Obsidian-1.15.0.apk']),
+        makeRelease('v1.14.4', ['Obsidian-1.14.4.apk'])
+      ]);
+      expect(result.status, result.output).toBe(0);
+      expect(outputs['url']).toBe('https://example.com/v1.15.0/Obsidian-1.15.0.apk');
+    });
+
+    it('should fail when no published release carries an APK', async () => {
+      const { outputs, result } = await findApk([makeRelease('v1.15.1', ['obsidian-1.15.1.tar.gz'])]);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('::error::No published obsidianmd/obsidian-releases release among the newest 30 carries an APK.');
+      expect(outputs['url']).toBeUndefined();
     });
   });
 

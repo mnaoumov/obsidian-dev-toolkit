@@ -11,9 +11,10 @@ name: Obsidian Plugin Release
 #
 # Bump mode (`bump` set to `major`, `minor`, `patch`, a pre-release type or an exact version) cuts the release on CI, with
 # the tests first: it runs the plugin's gate (and `integration-command` under a virtual display) on the head of the
-# default branch, runs the plugin's release script on that same commit with `--no-release` to make the release commit
-# and its tag, pushes the tag alone, releases it as tag mode does, and only then fast-forwards the default branch to the
-# release commit. With `dry-run` on it stops after the release script's dry run, and nothing is pushed.
+# default branch, runs `android-integration-command` in a job of its own against an Android emulator when it is set, runs
+# the plugin's release script on that same commit with `--no-release` to make the release commit and its tag, pushes the
+# tag alone, releases it as tag mode does, and only then fast-forwards the default branch to the release commit. With
+# `dry-run` on it stops after the release script's dry run, and nothing is pushed.
 #
 # A tag with a `-` in it makes a pre-release. A release that is already published is never changed: its assets are what
 # users downloaded and what the attestations name, so release a new version instead. Only a draft's assets are replaced.
@@ -70,10 +71,10 @@ name: Obsidian Plugin Release
 # Every input is documented at https://mnaoumov.dev/obsidian-dev-toolkit/guides/ci-and-release/.
 #
 # Plugin code runs only in jobs with `contents: read` alone and a checkout that keeps no credentials: `gate` (the gate
-# and the integration tests), `prepare` (the release script, whose commit and tag leave as a `git bundle` artifact) and
-# `build` (the install, the build, the demo vault archive, whose assets and notes leave as an artifact). The jobs that
-# hold the caller's write token run no checkout and no plugin code: `push-tag` refuses the bundle unless its commit's
-# only parent is the gated commit, it changes nothing but the version files, and the default branch has not moved, and
+# and the integration tests), `android` (the Android integration tests), `prepare` (the release script, whose commit and
+# tag leave as a `git bundle` artifact) and `build` (the install, the build, the demo vault archive, whose assets and
+# notes leave as an artifact). The jobs that hold the caller's write token run no checkout and no plugin code:
+# `push-tag` refuses the bundle unless its commit's only parent is the gated commit, it changes nothing but the version files, and the default branch has not moved, and
 # then pushes the tag; `release` attests the files it received and publishes them, and is the one job that holds the
 # signing identity; `publish-branch` fast-forwards the default branch to the release commit. Those three declare no
 # permissions of their own on purpose: a called job that requests more than the caller grants fails the whole run before
@@ -81,6 +82,7 @@ name: Obsidian Plugin Release
 # alone.
 #
 # `build` and `release` run when `push-tag` succeeded, or was skipped in tag mode, so a tag-push caller sees no change.
+# `prepare` runs when `android` succeeded or was skipped, so a caller without `android-integration-command` sees none.
 #
 # Every action is pinned to a full commit SHA, with its version in a comment, and the runner to a fixed image
 # (`runs-on`, `ubuntu-24.04` by default), so a moved tag or a new image cannot change what is built.
@@ -129,6 +131,10 @@ on:
         default: ''
       integration-command:
         description: In bump mode, a command run after the gate under a virtual display (xvfb), such as `npm run test:integration:desktop`; none when empty
+        type: string
+        default: ''
+      android-integration-command:
+        description: In bump mode, a command run in its own job against an Android emulator with Obsidian installed, such as `npm run test:integration:android`; none when empty
         type: string
         default: ''
       demo-vault:
@@ -270,8 +276,187 @@ jobs:
         # The command is the caller's own input, run by a shell so it may chain commands with `&&`.
         run: xvfb-run -a bash -c "$INTEGRATION_COMMAND"
 
-  prepare:
+  android:
     needs: gate
+    if: inputs.bump != '' && inputs.android-integration-command != ''
+    runs-on: ${{ inputs.runs-on }}
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    env:
+      # Where the AVD lives, pinned for every step: avdmanager and the emulator each pick their AVD folder from
+      # ANDROID_AVD_HOME, ANDROID_USER_HOME or ANDROID_SDK_HOME before ~/.android/avd, and the hosted runners set some of
+      # those, so a create step and the emulator can otherwise disagree about where the AVD is.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
+      # The AVD the toolkit's `integration-tests:android` project names (`avdName` in `vitest-config.ts`).
+      AVD_NAME: obsidian_test
+      # The install runs the `prepare` script, which installs husky -- pointless in CI.
+      HUSKY: 0
+      # `google_apis`, never `google_apis_playstore`: a Play Store image fills most of the data partition by itself and
+      # blocks `adb root`. The recipe is obsidian-integration-testing's `validate-android-emulator.yml`.
+      SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ needs.gate.outputs.base-sha }}
+          persist-credentials: false
+
+      - name: Resolve settings
+        id: settings
+        env:
+          INSTALL_COMMAND: ${{ inputs.install-command }}
+          NODE_VERSION: ${{ inputs.node-version }}
+          NODE_VERSION_FILE: ${{ inputs.node-version-file }}
+          PACKAGE_MANAGER: ${{ inputs.package-manager }}
+        run: |
+          case "$PACKAGE_MANAGER" in
+            npm) install='npm ci'; run='npm run'; exec='npx --no-install'; cache='npm' ;;
+            pnpm) install='pnpm install --frozen-lockfile'; run='pnpm run'; exec='pnpm exec'; cache='pnpm' ;;
+            yarn)
+              if [ -f .yarnrc.yml ]; then install='yarn install --immutable'; else install='yarn install --frozen-lockfile'; fi
+              run='yarn run'; exec='yarn run'; cache='yarn' ;;
+            bun) install='bun install --frozen-lockfile'; run='bun run'; exec='bun x'; cache='' ;;
+            *) echo "::error::Unknown package-manager '$PACKAGE_MANAGER'. Use npm, pnpm, yarn or bun."; exit 1 ;;
+          esac
+          if [ -n "$NODE_VERSION" ]; then
+            node_version="$NODE_VERSION"; node_version_file=''
+          elif [ -f "$NODE_VERSION_FILE" ]; then
+            node_version=''; node_version_file="$NODE_VERSION_FILE"
+          else
+            node_version='lts/*'; node_version_file=''
+          fi
+          {
+            echo "cache=$cache"
+            echo "exec=$exec"
+            echo "install=${INSTALL_COMMAND:-$install}"
+            echo "node-version=$node_version"
+            echo "node-version-file=$node_version_file"
+            echo "run=$run"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm
+        if: inputs.package-manager == 'pnpm'
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Bun
+        if: inputs.package-manager == 'bun'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+
+      - name: Enable Corepack
+        if: inputs.package-manager == 'yarn'
+        run: corepack enable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ steps.settings.outputs.node-version }}
+          node-version-file: ${{ steps.settings.outputs.node-version-file }}
+          cache: ${{ steps.settings.outputs.cache }}
+
+      - name: Install dependencies
+        run: ${{ steps.settings.outputs.install }}
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Create the AVD
+        # The four settings are minimums: the defaults give a device that fails in ways that look like plugin bugs, and a
+        # full data partition shows as a WebView readiness timeout rather than a full disk.
+        run: |
+          config="$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
+          mkdir -p "$ANDROID_AVD_HOME"
+          # `yes` dies of SIGPIPE once sdkmanager stops reading, so its status must not fail the step; setup-android has
+          # accepted the licenses already, and a missing one fails the install below instead.
+          yes 2>/dev/null | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "$SYSTEM_IMAGE" emulator platform-tools
+          # `no` declines the custom hardware profile; --force replaces an AVD of the same name.
+          echo no | avdmanager create avd --force --name "$AVD_NAME" --package "$SYSTEM_IMAGE"
+          if [ ! -f "$config" ]; then
+            echo "::error::avdmanager did not write $config."
+            avdmanager list avd || true
+            exit 1
+          fi
+          # Rewritten rather than appended, so no key is there twice.
+          for key in disk.dataPartition.size hw.cpu.ncore hw.ramSize vm.heapSize; do
+            sed -i "/^${key}=/d" "$config"
+          done
+          printf '%s\n' 'disk.dataPartition.size=16G' 'hw.cpu.ncore=4' 'hw.ramSize=4096' 'vm.heapSize=512' >> "$config"
+          cat "$config"
+
+      - name: Boot the emulator
+        # The flags the harness boots with, so the guest it adopts is the guest it would have booted. It is booted here
+        # rather than by the harness because Obsidian has to be installed into a running guest before the tests start.
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot-load -no-snapshot-save -dns-server 8.8.8.8 -no-window > emulator.log 2>&1 &
+          adb wait-for-device
+          adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+          adb shell settings put global hide_error_dialogs 1
+          adb devices
+
+      - name: Find the Obsidian APK
+        id: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The newest published Obsidian release that carries an APK. It is the URL obsidian-integration-testing's
+        # `metadata.json` names for that version, which the package inlines and does not ship as a file.
+        run: |
+          gh api 'repos/obsidianmd/obsidian-releases/releases?per_page=30' > obsidian-releases.json
+          url=$(node -e '
+            const releases = JSON.parse(require("node:fs").readFileSync("obsidian-releases.json", "utf-8"));
+            const apk = releases
+              .filter((release) => !release.draft && !release.prerelease)
+              .flatMap((release) => release.assets.filter((asset) => asset.name.endsWith(".apk")))
+              .at(0);
+            process.stdout.write(apk?.browser_download_url ?? "");
+          ')
+          rm obsidian-releases.json
+          if [ -z "$url" ]; then
+            echo '::error::No published obsidianmd/obsidian-releases release among the newest 30 carries an APK.'
+            exit 1
+          fi
+          echo "Obsidian APK: $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Install Obsidian
+        env:
+          APK_URL: ${{ steps.apk.outputs.url }}
+        run: |
+          curl -fL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/obsidian.apk" "$APK_URL"
+          adb install -r "$RUNNER_TEMP/obsidian.apk"
+          adb shell appops set md.obsidian MANAGE_EXTERNAL_STORAGE allow
+
+      - name: Run the Android integration tests
+        env:
+          ANDROID_INTEGRATION_COMMAND: ${{ inputs.android-integration-command }}
+        # The command is the caller's own input, run by a shell so it may chain commands with `&&`.
+        run: bash -c "$ANDROID_INTEGRATION_COMMAND"
+
+      - name: Capture the emulator log
+        if: always()
+        run: adb logcat -d > logcat.txt || true
+
+      - name: Upload the emulator log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-logs
+          path: |
+            logcat.txt
+            emulator.log
+          if-no-files-found: ignore
+
+  prepare:
+    needs: [gate, android]
+    # `android` is skipped unless android-integration-command is set, and a skipped need skips this job unless its
+    # condition says otherwise.
+    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
     runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: read
@@ -400,7 +585,9 @@ jobs:
 
   push-tag:
     needs: [gate, prepare]
-    if: inputs.bump != '' && !inputs.dry-run
+    # `prepare` runs after a skipped `android`, and a job whose condition has no status function is skipped when any job
+    # before it was, so the condition says what it waits for.
+    if: ${{ !cancelled() && inputs.bump != '' && !inputs.dry-run && needs.prepare.result == 'success' }}
     runs-on: ${{ inputs.runs-on }}
     timeout-minutes: 10
     # No `permissions`: this job takes the caller's grant (see the top).
