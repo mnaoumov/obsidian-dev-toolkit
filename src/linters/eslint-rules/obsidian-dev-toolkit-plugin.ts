@@ -6,6 +6,7 @@
 import type { ESLint } from 'eslint';
 
 import { commandNameAsCodeInUi } from './command-name-as-code-in-ui.ts';
+import { coreCommandReplacementDefaultOff } from './core-command-replacement-default-off.ts';
 import { manifestDescription } from './manifest-description.ts';
 import { manifestFundingUrl } from './manifest-funding-url.ts';
 import { manifestId } from './manifest-id.ts';
@@ -24,6 +25,7 @@ import { pluginNameAsCodeInUi } from './plugin-name-as-code-in-ui.ts';
 import { pluginNameAsCode } from './plugin-name-as-code.ts';
 import { preferActiveWindow } from './prefer-active-window.ts';
 import { preferComponentEx } from './prefer-component-ex.ts';
+import { preferCoreCommandReplacementComponent } from './prefer-core-command-replacement-component.ts';
 import { preferForEachWindow } from './prefer-for-each-window.ts';
 import { preferViewOfType } from './prefer-view-of-type.ts';
 import { requireComponentSuffix } from './require-component-suffix.ts';
@@ -42,6 +44,7 @@ export const OBSIDIAN_DEV_TOOLKIT_ESLINT_PLUGIN_NAME = 'obsidian-dev-toolkit';
 export const obsidianDevToolkitPlugin: ESLint.Plugin = {
   rules: {
     'command-name-as-code-in-ui': commandNameAsCodeInUi,
+    'core-command-replacement-default-off': coreCommandReplacementDefaultOff,
     'manifest-description': manifestDescription,
     'manifest-funding-url': manifestFundingUrl,
     'manifest-id': manifestId,
@@ -60,6 +63,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'plugin-name-as-code-in-ui': pluginNameAsCodeInUi,
     'prefer-active-window': preferActiveWindow,
     'prefer-component-ex': preferComponentEx,
+    'prefer-core-command-replacement-component': preferCoreCommandReplacementComponent,
     'prefer-for-each-window': preferForEachWindow,
     'prefer-view-of-type': preferViewOfType,
     'require-component-suffix': requireComponentSuffix,
