@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 15.3.0
+
+This release has 3 new features and 1 documentation change. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- **test-runners:** publish `obsidian-lib` on window.__obsidianDevToolkit.obsidianLibModule
+- **deps:** admit `obsidian-integration-testing` 19 as the optional peer
+- **linters:** know `Advanced Link Format`, the new name of `Better Markdown Links`
+
+### Documentation
+
+- **workflows:** pin the caller examples to the current release
+
 ## 15.2.0
 
 This release has 3 new features. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
