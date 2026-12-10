@@ -88,6 +88,8 @@ describe('defineObsidianPluginVitestConfig vitest peer check', () => {
 describe('ObsidianPluginVitestConfigContext', () => {
   beforeEach(() => {
     vi.stubEnv('OBSIDIAN_VERSION', undefined);
+    vi.stubEnv('CI', undefined);
+    vi.stubEnv('GITHUB_ACTIONS', undefined);
   });
 
   afterEach(() => {
@@ -236,11 +238,93 @@ describe('ObsidianPluginVitestConfigContext', () => {
       }
     });
   });
+
+  describe('on a CI runner', () => {
+    const originalPlatform = process.platform;
+
+    /**
+     * Makes the process report another platform for one test.
+     *
+     * @param platform - The platform to report.
+     */
+    function setPlatform(platform: NodeJS.Platform): void {
+      Object.defineProperty(process, 'platform', { configurable: true, value: platform });
+    }
+
+    afterEach(() => {
+      setPlatform(originalPlatform);
+    });
+
+    /*
+     * A Linux runner has no `obsidian` on `PATH`, so every desktop suite of a plugin failed in setup until it
+     * carried this transport in its own `editContext`.
+     */
+    it('should download the latest public Obsidian without the sandbox on a GitHub Actions Linux runner', () => {
+      setPlatform('linux');
+      vi.stubEnv('GITHUB_ACTIONS', 'true');
+      const context = new ObsidianPluginVitestConfigContext();
+      expect(context.desktop.environmentOptions).toEqual({
+        obsidianTransport: {
+          obsidianInstallerVersion: 'public-latest',
+          obsidianVersion: 'public-latest',
+          shouldDisableSandbox: true,
+          type: 'obsidian-cdp'
+        }
+      });
+    });
+
+    it('should carry the download over to the after-layout-ready project', () => {
+      setPlatform('linux');
+      vi.stubEnv('CI', 'true');
+      const projects = defineObsidianPluginVitestConfig().test?.projects ?? [];
+      const afterLayoutReady = projects.find((project) => typeof project === 'object' && 'test' in project && project.test.name === 'integration-tests:desktop:after-layout-ready');
+      expect(afterLayoutReady).toMatchObject({
+        test: { environmentOptions: { obsidianTransport: { obsidianInstallerVersion: 'public-latest', shouldDisableSandbox: true } } }
+      });
+    });
+
+    it('should keep a pinned Obsidian version on a Linux CI runner', () => {
+      setPlatform('linux');
+      vi.stubEnv('CI', '1');
+      vi.stubEnv('OBSIDIAN_VERSION', 'catalyst-latest');
+      const context = new ObsidianPluginVitestConfigContext();
+      expect(context.desktop.environmentOptions).toEqual({
+        obsidianTransport: {
+          obsidianInstallerVersion: 'public-latest',
+          obsidianVersion: 'catalyst-latest',
+          shouldDisableSandbox: true,
+          type: 'obsidian-cdp'
+        }
+      });
+    });
+
+    it.each(['', '0', 'false', 'FALSE'])('should not download Obsidian when CI is %j', (ci) => {
+      setPlatform('linux');
+      vi.stubEnv('CI', ci);
+      expect(new ObsidianPluginVitestConfigContext().desktop.environmentOptions).toBeUndefined();
+    });
+
+    it('should not download Obsidian on a Linux machine outside CI', () => {
+      setPlatform('linux');
+      expect(new ObsidianPluginVitestConfigContext().desktop.environmentOptions).toBeUndefined();
+    });
+
+    it('should leave Windows and macOS to the installed Obsidian, even in CI', () => {
+      vi.stubEnv('GITHUB_ACTIONS', 'true');
+      vi.stubEnv('CI', 'true');
+      setPlatform('win32');
+      expect(new ObsidianPluginVitestConfigContext().desktop.environmentOptions).toBeUndefined();
+      setPlatform('darwin');
+      expect(new ObsidianPluginVitestConfigContext().desktop.environmentOptions).toBeUndefined();
+    });
+  });
 });
 
 describe('defineObsidianPluginVitestConfig', () => {
   beforeEach(() => {
     vi.stubEnv('OBSIDIAN_VERSION', undefined);
+    vi.stubEnv('CI', undefined);
+    vi.stubEnv('GITHUB_ACTIONS', undefined);
   });
 
   afterEach(() => {
@@ -626,6 +710,8 @@ describe('defineObsidianPluginVitestConfig project isolation', { timeout: PROJEC
 
   beforeEach(() => {
     vi.stubEnv('OBSIDIAN_VERSION', undefined);
+    vi.stubEnv('CI', undefined);
+    vi.stubEnv('GITHUB_ACTIONS', undefined);
   });
 
   afterEach(() => {

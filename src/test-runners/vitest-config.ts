@@ -132,6 +132,7 @@ const AFTER_LAYOUT_READY_GLOBAL_SETUPS: ReadonlyMap<string, string> = new Map([
 
 const DESKTOP_AFTER_LAYOUT_READY_PROJECT_NAME = 'integration-tests:desktop:after-layout-ready';
 const OBSIDIAN_VERSION_ENV_VARIABLE_NAME = 'OBSIDIAN_VERSION';
+const PUBLIC_LATEST_OBSIDIAN_VERSION = 'public-latest';
 const SHARED_EXCLUDE = DEFAULT_VITEST_TEST_EXCLUDE;
 
 /**
@@ -400,6 +401,26 @@ export class ObsidianPluginVitestConfigContext {
     const obsidianVersion = process.env[OBSIDIAN_VERSION_ENV_VARIABLE_NAME];
 
     /*
+     * A Linux CI runner (a GitHub Actions `ubuntu-*` one, say) has no `obsidian` on `PATH`, so every desktop suite
+     * failed in setup with `Unable to locate Obsidian executable`. There the harness downloads the latest public
+     * installer and app instead, and runs Electron without its sandbox, which a runner's user namespaces refuse.
+     * Measured on GitHub Actions `ubuntu-24.04` (2026-12-07): 14 tests over the desktop and after-layout-ready
+     * projects in 61 s, on a downloaded 1.15.1. Elsewhere nothing changes, since a developer's own Obsidian is the one
+     * to test against. `editContext` can still replace these options, for a runner that has Obsidian installed.
+     */
+    if (isLinuxCiRunner()) {
+      this.desktop.environmentOptions = {
+        obsidianTransport: {
+          obsidianInstallerVersion: PUBLIC_LATEST_OBSIDIAN_VERSION,
+          obsidianVersion: obsidianVersion ?? PUBLIC_LATEST_OBSIDIAN_VERSION,
+          shouldDisableSandbox: true,
+          type: 'obsidian-cdp'
+        }
+      };
+      return;
+    }
+
+    /*
      * Support is the range [latest public, latest catalyst] and BOTH ends must work, so the version
      * is a knob rather than a constant. The key is added ONLY when the variable is set: an explicit
      * `obsidianVersion` makes the harness resolve a concrete version and swap the asar, which is not what
@@ -556,6 +577,26 @@ function getDesktopAfterLayoutReadyProjects(context: ObsidianPluginVitestConfigC
  */
 function getUnitTestExecArgv(): string[] {
   return process.allowedNodeEnvironmentFlags.has('--webstorage') ? ['--no-webstorage'] : [];
+}
+
+/**
+ * Tells whether the process runs on a Linux CI runner, where no desktop Obsidian is installed.
+ *
+ * `GITHUB_ACTIONS` is what GitHub sets; `CI` is what most other CI services set, GitHub included.
+ *
+ * @returns Whether the platform is Linux and a CI variable is set.
+ */
+function isLinuxCiRunner(): boolean {
+  if (process.platform !== 'linux') {
+    return false;
+  }
+
+  if (process.env['GITHUB_ACTIONS'] === 'true') {
+    return true;
+  }
+
+  const ci = process.env['CI']?.toLowerCase();
+  return ci !== undefined && ci !== '' && ci !== '0' && ci !== 'false';
 }
 
 /**
