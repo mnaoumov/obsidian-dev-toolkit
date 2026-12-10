@@ -6,15 +6,16 @@
  * Checks the repository-root `README.md` of an Obsidian plugin (a project with a `manifest.json` and a `src/main.ts`)
  * against the four-audience README skeleton and the demo-film markup, through `readme-skeleton.ts`:
  *
- * - the skeleton (the fold, the section order, the quick start, the feature tour and the Documentation list) once the
- *   README has a `## Quick start` section, so a README still in the older shape passes;
+ * - the skeleton (the fold, the section order, the quick start, the feature tour and the Documentation list); a README
+ *   with no `## Quick start` section is reported as not in the four-audience shape at all;
  * - the demo films whenever a line names `images/films/<name>.gif`: the exact film markup, an alt text that says what
  *   happens, and the GIF, MP4 and PNG poster present in `images/films/`, the GIF at most 2048 KB.
  *
  * Every other Markdown file, and the `README.md` of a project that is not a plugin, is left alone. The plugin id comes
  * from `manifest.json`, and the `<owner>/<repo>` slug from the rule's `repo` option, else `package.json`
  * `repository`, else the `origin` URL in `.git/config`. A plugin exempt from the Documentation list's debugging entry
- * sets `requiresDebuggingEntry: false`.
+ * sets `requiresDebuggingEntry: false`, and a deprecated plugin whose README only points to its successor sets
+ * `requiresSkeleton: false`, which leaves the skeleton unchecked.
  *
  * Nothing is fixable: each finding needs prose the rule cannot write.
  */
@@ -60,6 +61,12 @@ export interface PluginReadmeShapeRuleOptions {
    * Whether the Documentation list must carry the debugging entry. Default `true`.
    */
   readonly requiresDebuggingEntry?: boolean;
+
+  /**
+   * Whether the README must be in the four-audience skeleton. Default `true`. A deprecated plugin whose README only
+   * points to its successor sets it to `false`.
+   */
+  readonly requiresSkeleton?: boolean;
 }
 
 interface ManifestShape {
@@ -95,7 +102,8 @@ export const pluginReadmeShapeRule: Rule = {
     const options = params.config as PluginReadmeShapeRuleOptions;
     const readme = params.lines.join('\n');
     const hasFilm = params.lines.some((line) => line.includes('images/films/'));
-    if (!isMigratedReadme(readme) && !hasFilm) {
+    const requiresSkeleton = options.requiresSkeleton ?? true;
+    if (!requiresSkeleton && !hasFilm) {
       return;
     }
 
@@ -108,7 +116,12 @@ export const pluginReadmeShapeRule: Rule = {
       return;
     }
 
-    if (isMigratedReadme(readme)) {
+    if (requiresSkeleton && !isMigratedReadme(readme)) {
+      onError({
+        detail: 'No ## Quick start section: the README is not in the four-audience skeleton',
+        lineNumber: 1
+      });
+    } else if (requiresSkeleton) {
       const quickStartLine = params.lines.findIndex((line) => /^##\s+Quick start\s*$/u.test(line)) + 1;
       const skeletonFindings = judgeReadmeSkeleton(readme, { pluginId, repo, requiresDebuggingEntry: options.requiresDebuggingEntry ?? true });
       reportAll(onError, skeletonFindings, quickStartLine);
