@@ -27,8 +27,9 @@ describe('findOutdatedReferencesInText', () => {
       globalThis.__obsidianDevUtils.pluginApiRegistry.value.records[pluginId]
       window.__obsidianDevUtilsModule.__merged
       import { resetObsidianDevUtilsState } from '@mnaoumov/obsidian-lib/obsidian-dev-utils-state';
+      window.__obsidianLibModule?.__merged
     `;
-    expect(findOutdatedReferencesInText('a.md', text).map((reference) => reference.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(findOutdatedReferencesInText('a.md', text).map((reference) => reference.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
   it('should not flag the bare package name', () => {
