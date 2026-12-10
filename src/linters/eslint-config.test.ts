@@ -61,7 +61,12 @@ describe('defineEslintConfigs', () => {
 
   it('reports an axios import and allows a moment type import, through the core rule', async () => {
     const eslint = new ESLint({
-      overrideConfig: defineEslintConfigs(),
+      overrideConfig: [
+        ...defineEslintConfigs(),
+        // `no-restricted-imports` needs no type information, and the shared config's `projectService` built the whole
+        // repository's program for this one lint: 81-118 s under load, past the case's budget.
+        { languageOptions: { parserOptions: { projectService: false } } }
+      ],
       overrideConfigFile: true,
       ruleFilter: ({ ruleId }): boolean => ruleId.endsWith('no-restricted-imports')
     });
