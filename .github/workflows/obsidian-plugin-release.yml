@@ -272,6 +272,10 @@ jobs:
       - name: Run the integration tests
         if: inputs.integration-command != ''
         env:
+          # On a Linux runner the toolkit's desktop projects download Obsidian; the harness reads the release list
+          # through the GitHub API with this token, so it is not held to the anonymous rate limit. The job's token
+          # only reads this repository.
+          GITHUB_TOKEN: ${{ github.token }}
           INTEGRATION_COMMAND: ${{ inputs.integration-command }}
         # The command is the caller's own input, run by a shell so it may chain commands with `&&`.
         run: xvfb-run -a bash -c "$INTEGRATION_COMMAND"
