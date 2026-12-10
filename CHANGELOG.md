@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 15.4.0
+
+This release has 1 new feature.
+
+### New
+
+- **test-runners:** download Obsidian for the desktop projects on a Linux CI runner
+
 ## 15.3.0
 
 This release has 3 new features and 1 documentation change. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
