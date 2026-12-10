@@ -7,7 +7,7 @@
  * Two halves, and both must be wired or `lib.<helper>` fails:
  *
  * - {@link getIntegrationTestPluginPopulate} puts the harness plugin's binaries in the test vault. The
- *   harness plugin is what publishes the library on `window.__obsidianLibModule`; in this repo's own
+ *   harness plugin is what publishes the library on `window.__obsidianDevToolkit.obsidianLibModule`; in this repo's own
  *   suite it IS the plugin-under-test, but in a consumer's suite the plugin-under-test is the consumer's own
  *   plugin, so the harness has to ride along as a second, test-only community plugin — seeded here, and
  *   turned on by `obsidian-integration-testing`'s `createSetup({ enableCommunityPlugins })`.
@@ -34,17 +34,24 @@ import { ObsidianPluginRepoPaths } from '../obsidian-plugin-repo-paths.ts';
 export const OBSIDIAN_DEV_TOOLKIT_INTEGRATION_TEST_PLUGIN_ID = 'obsidian-dev-toolkit-integration-test';
 
 /**
+ * The `window` namespace of this package, where the harness plugin publishes the library.
+ */
+interface ObsidianDevToolkitNamespace {
+  readonly obsidianLibModule?: ObsidianLibModule;
+}
+
+/**
+ * The renderer's `window`, carrying this package's namespace.
+ */
+interface ObsidianDevToolkitWindow {
+  readonly __obsidianDevToolkit?: ObsidianDevToolkitNamespace;
+}
+
+/**
  * The flat library barrel the harness plugin publishes.
  */
 interface ObsidianLibModule {
   readonly __merged: object;
-}
-
-/**
- * The shape the harness plugin publishes on the renderer's `window`.
- */
-interface ObsidianLibModuleWindow {
-  readonly __obsidianLibModule: ObsidianLibModule;
 }
 
 /**
@@ -100,7 +107,8 @@ export function getIntegrationTestPluginPopulate(): Record<string, Uint8Array> {
  */
 export function registerIntegrationTestLibResolver(): void {
   registerLibResolver((): object => {
-    const obsidianLibModule = (window as Partial<ObsidianLibModuleWindow>).__obsidianLibModule;
+    const namespace = (window as ObsidianDevToolkitWindow).__obsidianDevToolkit;
+    const obsidianLibModule = namespace?.obsidianLibModule;
     if (!obsidianLibModule) {
       throw new Error(
         'The library module is not exposed on `window`. Is the @mnaoumov/obsidian-dev-toolkit integration-test '

@@ -3,7 +3,7 @@
  *
  * Finds references to the retired `obsidian-dev-utils` package that point a reader at something that no longer
  * exists: one of its module paths, a link into its repository, the legacy console recipe for the shared abort
- * controller, or one of the wire names `@mnaoumov/obsidian-lib` 6 and this package's 5.0.0 renamed.
+ * controller, or one of the wire names `@mnaoumov/obsidian-lib` 6 and this package renamed.
  *
  * The bare name `obsidian-dev-utils` is NOT flagged: a migration note may name the package, and a debug filter or a
  * selector written for an older release may still carry it. What is flagged is the name used as an ADDRESS, and the
@@ -53,8 +53,12 @@ const OUTDATED_REFERENCE_PATTERNS: readonly OutdatedReferencePattern[] = [
     regExp: /__obsidian[D]evUtils\b(?!\.sharedAbortController)/u
   },
   {
-    hint: 'the old name of the integration-test harness global; it is `window.__obsidianLibModule` now',
+    hint: 'the old name of the integration-test harness global; it is `window.__obsidianDevToolkit.obsidianLibModule` now',
     regExp: /__obsidian[D]evUtilsModule/u
+  },
+  {
+    hint: 'the integration-test harness global of earlier releases of this package; it is `window.__obsidianDevToolkit.obsidianLibModule` now',
+    regExp: /__obsidian[L]ibModule/u
   },
   {
     hint: 'the shared-state module of `@mnaoumov/obsidian-lib` before 6.0.0; import `@mnaoumov/obsidian-lib/obsidian-lib-state`',
