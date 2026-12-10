@@ -130,8 +130,13 @@ describe('plugin-readme-shape', () => {
     expect(await lintFile(GOOD)).toEqual([]);
   });
 
-  it('should pass a README still in the legacy shape', async () => {
-    expect(await lintFile(LEGACY)).toEqual([]);
+  it('should report a README with no Quick start section at its first line', async () => {
+    expect(details(await lintFile(LEGACY))).toEqual([[1, 'No ## Quick start section: the README is not in the four-audience skeleton']]);
+  });
+
+  it('should leave the skeleton of a deprecated plugin unchecked with requiresSkeleton: false', async () => {
+    expect(await lintFile(LEGACY, { ruleOptions: { requiresSkeleton: false } })).toEqual([]);
+    expect(await lintFile(GOOD.replace('- Remembers the thing.\n', ''), { ruleOptions: { requiresSkeleton: false } })).toEqual([]);
   });
 
   it('should report skeleton findings at the Quick start heading', async () => {
@@ -141,7 +146,7 @@ describe('plugin-readme-shape', () => {
 
   it('should report film findings at the film line, in a legacy README too', async () => {
     writeFilms({ 'main-flow.gif': 100 });
-    const errors = await lintFile(`${LEGACY}\n${FILM}\n`);
+    const errors = await lintFile(`${LEGACY}\n${FILM}\n`, { ruleOptions: { requiresSkeleton: false } });
     expect(details(errors)).toEqual([
       [9, 'images/films/main-flow.mp4 is missing on the default branch'],
       [9, 'images/films/main-flow.png is missing on the default branch']
@@ -192,7 +197,7 @@ describe('plugin-readme-shape', () => {
 
   it('should report a film named in a plain link at its own line, and a film named twice once', async () => {
     writeFilms({ 'other.gif': 100 });
-    const errors = await lintFile(`${LEGACY}\nSee [the film](images/films/other.gif).\n\nAgain: [the film](images/films/other.gif).\n`);
+    const errors = await lintFile(`${LEGACY}\nSee [the film](images/films/other.gif).\n\nAgain: [the film](images/films/other.gif).\n`, { ruleOptions: { requiresSkeleton: false } });
     expect(errors.map((error) => error.lineNumber)).toEqual([9, 9, 9, 11]);
     expect(errors[3]?.errorDetail).toBe(errors[0]?.errorDetail);
     expect(errors.map((error) => error.errorDetail).slice(1, 3)).toEqual(['images/films/other.mp4 is missing on the default branch', 'images/films/other.png is missing on the default branch']);

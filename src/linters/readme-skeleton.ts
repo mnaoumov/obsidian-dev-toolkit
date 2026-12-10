@@ -8,8 +8,8 @@
  * A copy of these checks also runs daily, outside this package, over every repository of this package's author; keep
  * the two in step. The guide is the Plugin README shape section of `docs/src/content/docs/guides/getting-started.md`.
  *
- * A plugin README counts as migrated once it has a `## Quick start` section. Until then the legacy skeleton binds it
- * and `judgeReadmeSkeleton` is not asked about it.
+ * A plugin README counts as migrated once it has a `## Quick start` section. `judgeReadmeSkeleton` is asked only about a
+ * migrated README; the `plugin-readme-shape` rule reports one with no such section as a whole.
  */
 
 /**

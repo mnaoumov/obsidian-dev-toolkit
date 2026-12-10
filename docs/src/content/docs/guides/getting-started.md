@@ -164,7 +164,7 @@ The `ESLint` rule takes the same `allowedPhrases` option as `'obsidian-dev-toolk
 
 The shared config also enables `plugin-readme-shape`, which checks the repository-root `README.md` of a plugin (a project with a `manifest.json` and a `src/main.ts`). Every other Markdown file, and the README of a project that is not a plugin, is left alone. Nothing it reports is fixable, since each finding needs prose.
 
-Once the README has a `## Quick start` section, it is held to the four-audience skeleton, so a README still in an older shape passes until it is migrated:
+The README is held to the four-audience skeleton, and one with no `## Quick start` section is reported as not in that shape at all:
 
 1. Above the first `##` section: a one-line description under the badge line, then a hero film or screenshot, then a list of 3 to 5 key features.
 2. The sections `## Quick start`, `## Feature tour`, `## Documentation`, `## See also`, the optional `## Rebranding` and `## Attributions`, `## Support` and `## License`, in that order, and no others.
@@ -194,6 +194,8 @@ export const config = {
   }
 };
 ```
+
+A deprecated plugin whose README only points to its successor sets `requiresSkeleton: false` instead, which leaves the skeleton unchecked and still checks its demo films.
 
 ## Mobile screenshots without the live status bar
 
