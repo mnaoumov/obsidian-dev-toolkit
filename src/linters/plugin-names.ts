@@ -54,6 +54,7 @@ export const MNAOUMOV_PLUGIN_NAMES: readonly string[] = [
   'Frontmatter Markdown Links',
   'Insert Multiple Attachments',
   'Labelled Links',
+  'Link Editor',
   'Link Picker',
   'More Events',
   'Nested Properties',
