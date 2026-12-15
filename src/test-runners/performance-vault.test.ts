@@ -42,6 +42,7 @@ function fingerprint(files: Record<string, string>): string {
  * (5.4 s measured alone with `VITEST_MAX_WORKERS=1` on 2026-11-04). The budget is for that, not for a slow assertion.
  */
 const GENERATION_TIMEOUT_IN_MILLISECONDS = 60_000;
+const IDEOGRAPHIC_FULL_STOP = '\u{3002}';
 
 describe('generatePerformanceVault', { timeout: GENERATION_TIMEOUT_IN_MILLISECONDS }, () => {
   it('preserves configurable link, unlinked mention and identical deletion scenarios', () => {
@@ -173,7 +174,7 @@ describe('generatePerformanceVault', { timeout: GENERATION_TIMEOUT_IN_MILLISECON
     const [chinese, japanese, korean] = [0, 1, 2].map((offset) => cjk.filter((_, index) => index % 3 === offset));
     // Chinese and Japanese have no spaces between words: sentences end on the ideographic full stop, and only ASCII tokens are set off.
     for (const text of [...(chinese ?? []), ...(japanese ?? [])]) {
-      expect(text).toContain('\u{3002}');
+      expect(text).toContain(IDEOGRAPHIC_FULL_STOP);
       expect(text.trimEnd().split(' ').filter(Boolean).every((part) => /^[\u{21}-\u{7E}]+$/u.test(part) || !/[\u{21}-\u{7E}]/u.test(part))).toBe(true);
     }
     expect(chinese?.every((text) => /\p{Script=Han}/u.test(text))).toBe(true);

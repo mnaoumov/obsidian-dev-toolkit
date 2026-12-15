@@ -58,6 +58,7 @@ notes) contains each term whose `interval` divides `i`, so a term occurs in exac
 notes, once in each. Terms of one and two characters alternate. Their characters come from CJK Unified Ideographs
 Extension A, which no generated word draws from, so the corpus never produces them otherwise.
  */
+// eslint-disable-next-line unicorn/no-magic-escape-sequences -- Each term is a literal of its own; the escapes keep the source ASCII.
 export const PERFORMANCE_VAULT_PLANTED_CJK_TERMS: readonly PerformanceVaultPlantedTerm[] = ['\u{3400}', '\u{3401}\u{3402}', '\u{3403}', '\u{3404}\u{3405}']
   .map((term, index) => ({ interval: PLANTED_TERM_INTERVAL_BASE ** (index + 1), term }));
 
@@ -143,10 +144,13 @@ export interface GeneratePerformanceVaultOptions {
   readonly totalBytes?: number;
 }
 
+const IDEOGRAPHIC_FULL_STOP = '\u{3002}';
 const ENGLISH_PROSE = 'A day of reading and writing brings new ideas about books, meetings and ordinary life. ';
+// eslint-disable-next-line unicorn/no-magic-escape-sequences -- A prose fixture: the escapes are its letters, kept ASCII in source, and the auto-fix of `\u{20}` puts the spaces back as text.
 const CYRILLIC_PROSE = '\u{414}\u{435}\u{43D}\u{44C} \u{447}\u{438}\u{442}\u{430}\u{43D}\u{43D}\u{44F} \u{456} \u{43F}\u{438}\u{441}\u{44C}\u{43C}\u{430} \u{43F}\u{440}\u{438}\u{43D}\u{43E}\u{441}\u{438}\u{442}\u{44C} \u{43D}\u{43E}\u{432}\u{456} \u{456}\u{434}\u{435}\u{457} \u{43F}\u{440}\u{43E} \u{43A}\u{43D}\u{438}\u{433}\u{438} \u{442}\u{430} \u{436}\u{438}\u{442}\u{442}\u{44F}. ';
 const CHINESE_PROSE = '\u{4ECA}\u{5929}\u{8BFB}\u{4E66}\u{548C}\u{5199}\u{4F5C}\u{5E26}\u{6765}\u{5173}\u{4E8E}\u{751F}\u{6D3B}\u{7684}\u{65B0}\u{60F3}\u{6CD5}\u{3002}';
 const JAPANESE_PROSE = '\u{304D}\u{3087}\u{3046}\u{306F}\u{307B}\u{3093}\u{3092}\u{3088}\u{3093}\u{3067}\u{3066}\u{304C}\u{307F}\u{3092}\u{304B}\u{304D}\u{307E}\u{3057}\u{305F}\u{3002}';
+// eslint-disable-next-line unicorn/no-magic-escape-sequences -- A prose fixture: the escapes are its letters, kept ASCII in source, and the auto-fix of `\u{20}` puts the spaces back as text.
 const KOREAN_PROSE = '\u{C624}\u{B298} \u{CC45}\u{C744} \u{C77D}\u{ACE0} \u{D3B8}\u{C9C0}\u{B97C} \u{C4F0}\u{BA70} \u{C0C8}\u{B85C}\u{C6B4} \u{C0DD}\u{AC01}\u{C744} \u{D569}\u{B2C8}\u{B2E4}. ';
 const ENCODER = new TextEncoder();
 const DEFAULT_CJK_SHARE = 0;
@@ -430,7 +434,7 @@ export function generatePerformanceVault(options: GeneratePerformanceVaultOption
 
 function buildVocabulary(params: BuildVocabularyParams): Vocabulary {
   const { hasNoWordSpaces, lettersByFrequency, pickUnit, seed, unitCount } = params;
-  const sentenceEnd = hasNoWordSpaces ? '\u{3002}' : '. ';
+  const sentenceEnd = hasNoWordSpaces ? IDEOGRAPHIC_FULL_STOP : '. ';
   const wordSeparator = hasNoWordSpaces ? '' : ' ';
   const random = createRandom(seed);
   const words: string[] = [];

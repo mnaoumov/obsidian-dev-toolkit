@@ -1028,8 +1028,8 @@ function readEvalClosure(node: TSESTree.Node): EvalClosure | null {
  */
 function readInputPropertyValue(paramsNode: TSESTree.ObjectExpression, keyName: string): null | TSESTree.Node {
   const inputProperty = paramsNode.properties.find((property) =>
-    isProperty(property as TSESTree.Node)
-    && isIdentifier((property as TSESTree.Property).key as TSESTree.Node)
+    isProperty(property)
+    && isIdentifier((property as TSESTree.Property).key)
     && ((property as TSESTree.Property).key as TSESTree.Identifier).name === INPUT_PROPERTY_NAME
   ) as TSESTree.Property | undefined;
 
@@ -1039,8 +1039,8 @@ function readInputPropertyValue(paramsNode: TSESTree.ObjectExpression, keyName: 
   }
 
   const valueProperty = inputNode.properties.find((property) =>
-    isProperty(property as TSESTree.Node)
-    && isIdentifier((property as TSESTree.Property).key as TSESTree.Node)
+    isProperty(property)
+    && isIdentifier((property as TSESTree.Property).key)
     && ((property as TSESTree.Property).key as TSESTree.Identifier).name === keyName
   ) as TSESTree.Property | undefined;
 
@@ -1274,8 +1274,8 @@ function readWaitBudget(callNode: TSESTree.CallExpression): null | WaitBudget {
   }
 
   const timeoutProperty = paramsNode.properties.find((property) =>
-    isProperty(property as TSESTree.Node)
-    && isIdentifier((property as TSESTree.Property).key as TSESTree.Node)
+    isProperty(property)
+    && isIdentifier((property as TSESTree.Property).key)
     && ((property as TSESTree.Property).key as TSESTree.Identifier).name === TIMEOUT_PROPERTY_NAME
   ) as TSESTree.Property | undefined;
 
