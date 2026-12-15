@@ -31,11 +31,15 @@ import {
 
 import type {
   CodeBlockLanguages,
-  DemoVaultLinkTarget
+  DemoVaultLinkTarget,
+  VaultOnlyTextFinding
 } from './demo-vault-docs-markdown.ts';
 
 import {
   convertDemoVaultNote,
+  DOCS_SITE_END_MARKER,
+  DOCS_SITE_VAULT_ONLY_MARKER,
+  findVaultOnlyText,
   readDemoVaultNoteSettings,
   toRouteSegment
 } from './demo-vault-docs-markdown.ts';
@@ -154,6 +158,11 @@ const DEFAULT_START_NOTE = '00 Start.md';
 const OPEN_VAULT_ROUTE_SEGMENT = 'demo-vault';
 const LEADING_NUMBER_REG_EXP = /^(?<Number>\d+)\s/;
 const OPEN_VAULT_SIDEBAR_ORDER = 9999;
+const VAULT_ONLY_FINDING_LABELS: Readonly<Record<VaultOnlyTextFinding['kind'], string>> = {
+  'code-button': 'a code-button block',
+  'demo-setup-call': 'a demoSetup.ts call',
+  'welcome': 'a welcome to the demo vault'
+};
 
 interface ResolveVaultPathParams {
   readonly isWikilink: boolean;
@@ -200,6 +209,7 @@ export async function generateDemoVaultDocs(params: GenerateDemoVaultDocsParams)
   await rm(join(publicDirectory, DEMO_VAULT_FILES_DIRECTORY), { force: true, recursive: true });
 
   const openVaultRoute = routes.get(openVaultNote)?.route ?? null;
+  const vaultOnlyFindings: string[] = [];
 
   for (const [notePath, route] of routes) {
     const source = ensureNonNullable(sources.get(notePath));
@@ -220,9 +230,21 @@ export async function generateDemoVaultDocs(params: GenerateDemoVaultDocsParams)
       }
     });
 
+    for (const finding of findVaultOnlyText(page.markdown)) {
+      vaultOnlyFindings.push(`${notePath} (${route.outputPath}:${String(finding.lineNumber)}) ${VAULT_ONLY_FINDING_LABELS[finding.kind]}: ${finding.text}`);
+    }
+
     const outputPath = join(contentDocsDirectory, route.outputPath);
     await mkdir(dirname(outputPath), { recursive: true });
     await writeFile(outputPath, page.markdown);
+  }
+
+  if (vaultOnlyFindings.length > 0) {
+    throw new Error([
+      'The docs site would publish text that works only inside the demo vault:',
+      ...vaultOnlyFindings.map((finding) => `  ${finding}`),
+      `Leave it out of the site by putting ${DOCS_SITE_VAULT_ONLY_MARKER} on the line before it and ${DOCS_SITE_END_MARKER} on the line after it in the note. A Try it section and a code-button that calls demoSetup.ts are left out by themselves.`
+    ].join('\n'));
   }
 
   for (const attachmentPath of attachmentPaths) {

@@ -9,6 +9,10 @@
  * Starlight renders - site routes, `:::variant[Title]` asides, `<mark>`, plain fenced code - and leaves everything
  * else as written. It works on the source text line by line, so a fenced code block and an inline code span are
  * never rewritten.
+ *
+ * A note also carries text that only makes sense inside the vault: a `Try it` section of buttons, a button that calls
+ * the vault's `demoSetup.ts`, a welcome to the demo vault. The site drops those, puts the "Try this in Obsidian" aside
+ * where the first `Try it` section was, and {@link findVaultOnlyText} reports any that is still left in a page.
  */
 
 import {
@@ -151,6 +155,26 @@ export interface DemoVaultPage {
 }
 
 /**
+ * A line of a generated page that only makes sense inside the vault, found by {@link findVaultOnlyText}.
+ */
+export interface VaultOnlyTextFinding {
+  /**
+   * What was found: a `code-button` block, a call of the vault's `demoSetup.ts`, or a welcome to the demo vault.
+   */
+  readonly kind: 'code-button' | 'demo-setup-call' | 'welcome';
+
+  /**
+   * The line's number in the page, counted from 1.
+   */
+  readonly lineNumber: number;
+
+  /**
+   * The line, trimmed.
+   */
+  readonly text: string;
+}
+
+/**
  * The frontmatter key, under `obsidian-dev-toolkit`, that holds a note's docs-site settings.
  */
 export const DOCS_SITE_FRONTMATTER_KEY = 'docs-site';
@@ -159,6 +183,23 @@ export const DOCS_SITE_FRONTMATTER_KEY = 'docs-site';
  * The frontmatter key of the toolkit's settings in a demo-vault note.
  */
 export const TOOLKIT_FRONTMATTER_KEY = 'obsidian-dev-toolkit';
+
+/**
+ * The line that opens a part of a note the site leaves out: everything up to {@link DOCS_SITE_END_MARKER}. Both are
+ * Obsidian comments, so the vault shows the part and hides the markers.
+ */
+export const DOCS_SITE_VAULT_ONLY_MARKER = '%% docs-site: vault-only %%';
+
+/**
+ * The line that closes a part opened by {@link DOCS_SITE_VAULT_ONLY_MARKER}.
+ */
+export const DOCS_SITE_END_MARKER = '%% docs-site: end %%';
+
+/**
+ * The line that opens an Obsidian comment block the site shows: the lines after it, up to a line holding only `%%`,
+ * are hidden in the vault and published on the site, such as the site's own welcome on the start note.
+ */
+export const DOCS_SITE_SITE_ONLY_MARKER = '%% docs-site: site-only';
 
 /**
  * The Starlight aside variant each Obsidian callout type renders as. Starlight has four variants for Obsidian's
@@ -202,6 +243,11 @@ const VIDEO_EXTENSIONS = new Set(['mov', 'mp4', 'webm']);
 const BLOCK_ID_REG_EXP = /\s\^[\w-]+$/;
 const CALLOUT_REG_EXP = /^>\s?\[!(?<Type>[^\]]+)\](?<Fold>[+-]?)\s*(?<Title>.*)$/;
 const CODE_BUTTON_LANGUAGE = 'code-button';
+const DEMO_SETUP_CALL_REG_EXP = /require\(\s*['"`][^'"`]*demoSetup(?:\.ts)?['"`]\s*\)/;
+const DOCS_SITE_MARKER_REG_EXP = /^\s*%%\s*docs-site:\s*(?<Marker>[\w-]+)\s*(?<Close>%%)?\s*$/;
+const HEADING_LEVEL_REG_EXP = /^ {0,3}(?<Hashes>#{1,6})(?:\s|$)/;
+const TRY_IT_HEADING_REG_EXP = /^ {0,3}#{1,6}\s+Try it\b/i;
+const WELCOME_REG_EXP = /\bwelcome to\b.*\bdemo vault\b/i;
 const FENCE_REG_EXP = /^(?<Indent> {0,3})(?<Marker>`{3,}|~{3,})(?<Info>.*)$/;
 const FRONTMATTER_REG_EXP = /^---\r?\n(?<Yaml>[\s\S]*?)\r?\n---(?:\r?\n|$)/;
 const H1_REG_EXP = /^# (?<Title>.+?)\s*#*\s*$/;
@@ -225,6 +271,11 @@ interface CalloutState {
 interface CodeSpanPart {
   readonly isCode: boolean;
   readonly text: string;
+}
+
+interface DocsSiteMarker {
+  readonly isClosed: boolean;
+  readonly name: string;
 }
 
 interface FenceState {
@@ -264,6 +315,23 @@ interface RenderLinkParams {
   readonly title: string;
 }
 
+interface SiteLines {
+  readonly lines: readonly string[];
+  readonly tryItLineIndex: null | number;
+}
+
+interface SiteLineState {
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The line scanner opens and closes fences as it walks the lines.
+  fenceMarker: null | string;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- The line scanner moves between the parts as it walks the lines.
+  mode: 'shown' | 'site-only' | 'try-it' | 'vault-only';
+  readonly output: string[];
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Set when the scanner enters a Try it section.
+  tryItLevel: number;
+  // eslint-disable-next-line typescript-dev-toolkit/readonly-interface-members -- Set when the scanner enters the first Try it section.
+  tryItLineIndex: null | number;
+}
+
 interface SplitFrontmatterResult {
   readonly body: string;
   readonly properties: null | Record<string, unknown>;
@@ -292,11 +360,13 @@ export function convertDemoVaultNote(options: ConvertDemoVaultNoteOptions, conte
   }
 
   const title = heading?.title ?? getNoteTitleFromPath(context.notePath);
-  const isTryMe = toolkitSettings.tryMe ?? body.split(/\r?\n/).some((line) => isCodeButtonFence(line));
+  const { lines: siteLines, tryItLineIndex } = selectSiteLines(lines, context.notePath);
+  const isTryMe = toolkitSettings.tryMe ?? (tryItLineIndex !== null || body.split(/\r?\n/).some((line) => isCodeButtonFence(line)));
+  const tryMeAside = isTryMe ? renderTryMeAside(context.openVaultRoute) : null;
 
   const bodyParts: string[] = [];
-  if (isTryMe) {
-    bodyParts.push(renderTryMeAside(context.openVaultRoute));
+  if (tryMeAside !== null && tryItLineIndex === null) {
+    bodyParts.push(tryMeAside);
   }
 
   const shownProperties = getShownProperties(properties);
@@ -304,7 +374,17 @@ export function convertDemoVaultNote(options: ConvertDemoVaultNoteOptions, conte
     bodyParts.push(`\`\`\`yaml title="Properties"\n${stringifyYaml(shownProperties).trimEnd()}\n\`\`\``);
   }
 
-  bodyParts.push(convertMarkdownLines(lines, context).join('\n').trim());
+  if (tryMeAside === null || tryItLineIndex === null) {
+    bodyParts.push(convertMarkdownLines(siteLines, context).join('\n').trim());
+  } else {
+    // The aside takes the place of the first `Try it` section. That section starts at a heading, outside any fence or
+    // callout, so the two halves convert on their own.
+    bodyParts.push(
+      convertMarkdownLines(siteLines.slice(0, tryItLineIndex), context).join('\n').trim(),
+      tryMeAside,
+      convertMarkdownLines(siteLines.slice(tryItLineIndex), context).join('\n').trim()
+    );
+  }
 
   const frontmatter: Record<string, unknown> = { title };
   if (options.sidebarOrder !== null) {
@@ -362,6 +442,49 @@ export function convertMarkdownLines(lines: readonly string[], context: DemoVaul
   }
 
   return output;
+}
+
+/**
+ * Finds the lines of a generated page that only make sense inside the demo vault: a `code-button` block (outside any
+ * other fence, so a note teaching the syntax inside a longer `md` fence is not one), a `require()` of the vault's
+ * `demoSetup.ts` anywhere, and a welcome to the demo vault outside code. The docs build fails on any of them.
+ *
+ * @param markdown - The page's Markdown.
+ * @returns The findings, in page order.
+ */
+export function findVaultOnlyText(markdown: string): VaultOnlyTextFinding[] {
+  const findings: VaultOnlyTextFinding[] = [];
+  let fenceMarker: null | string = null;
+  for (const [index, line] of markdown.split(/\r?\n/).entries()) {
+    const lineNumber = index + 1;
+    const text = line.trim();
+    if (DEMO_SETUP_CALL_REG_EXP.test(line)) {
+      findings.push({ kind: 'demo-setup-call', lineNumber, text });
+    }
+
+    if (fenceMarker !== null) {
+      if (isFenceClose(line, fenceMarker)) {
+        fenceMarker = null;
+      }
+      continue;
+    }
+
+    const fenceMatch = FENCE_REG_EXP.exec(line);
+    if (fenceMatch !== null) {
+      fenceMarker = getMandatoryNamedGroup(fenceMatch, 'Marker');
+      if (getMandatoryNamedGroup(fenceMatch, 'Info').trim() === CODE_BUTTON_LANGUAGE) {
+        findings.push({ kind: 'code-button', lineNumber, text });
+      }
+      continue;
+    }
+
+    const prose = splitCodeSpans(line).filter((part) => !part.isCode).map((part) => part.text).join('');
+    if (WELCOME_REG_EXP.test(prose)) {
+      findings.push({ kind: 'welcome', lineNumber, text });
+    }
+  }
+
+  return findings;
 }
 
 /**
@@ -620,6 +743,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function openSiteLineFence(state: SiteLineState, line: string): void {
+  const fenceMatch = FENCE_REG_EXP.exec(line);
+  if (fenceMatch !== null) {
+    state.fenceMarker = getMandatoryNamedGroup(fenceMatch, 'Marker');
+  }
+}
+
 function parseDestination(destination: string): ParsedDestination {
   const hashIndex = destination.indexOf('#');
   if (hashIndex === -1) {
@@ -632,12 +762,82 @@ function parseDestination(destination: string): ParsedDestination {
   return { anchor, pathPart: destination.slice(0, hashIndex), subpath };
 }
 
+function parseDocsSiteMarker(line: string): DocsSiteMarker | null {
+  const match = DOCS_SITE_MARKER_REG_EXP.exec(line);
+  return match === null ? null : { isClosed: getOptionalNamedGroup(match, 'Close') !== null, name: getMandatoryNamedGroup(match, 'Marker') };
+}
+
+function readFencedSiteLine(state: SiteLineState, line: string, fenceMarker: string): void {
+  if (isFenceClose(line, fenceMarker)) {
+    state.fenceMarker = null;
+  }
+
+  if (state.mode === 'shown' || state.mode === 'site-only') {
+    state.output.push(line);
+  }
+}
+
 function readSettingsFromProperties(properties: null | Record<string, unknown>): DemoVaultNoteSettings {
   const toolkit = properties?.[TOOLKIT_FRONTMATTER_KEY];
   const docsSite = isRecord(toolkit) ? toolkit[DOCS_SITE_FRONTMATTER_KEY] : undefined;
   const tryMe = isRecord(docsSite) ? docsSite['try-me'] : undefined;
   const publish = isRecord(docsSite) ? docsSite['publish'] : undefined;
   return { publish: publish !== false, tryMe: typeof tryMe === 'boolean' ? tryMe : null };
+}
+
+// A line of a shown part or of a `Try it` section. A section ends at a heading of its level or a higher one; a shown
+// part can open a marked part or a section, and the first section's place is where the try-me aside goes.
+function readShownLine(state: SiteLineState, line: string): void {
+  const headingMatch = HEADING_LEVEL_REG_EXP.exec(line);
+  const headingLevel = headingMatch === null ? null : getMandatoryNamedGroup(headingMatch, 'Hashes').length;
+  if (state.mode === 'try-it' && headingLevel !== null && headingLevel <= state.tryItLevel) {
+    state.mode = 'shown';
+  }
+
+  if (state.mode === 'shown') {
+    const marker = parseDocsSiteMarker(line);
+    if (marker?.name === 'vault-only' && marker.isClosed) {
+      state.mode = 'vault-only';
+      return;
+    }
+
+    if (marker?.name === 'site-only' && !marker.isClosed) {
+      state.mode = 'site-only';
+      return;
+    }
+
+    if (headingLevel !== null && TRY_IT_HEADING_REG_EXP.test(line)) {
+      state.mode = 'try-it';
+      state.tryItLevel = headingLevel;
+      state.tryItLineIndex ??= state.output.length;
+      return;
+    }
+  }
+
+  openSiteLineFence(state, line);
+  if (state.mode === 'shown') {
+    state.output.push(line);
+  }
+}
+
+function readSiteOnlyLine(state: SiteLineState, line: string): void {
+  if (line.trim() === '%%') {
+    state.mode = 'shown';
+    return;
+  }
+
+  openSiteLineFence(state, line);
+  state.output.push(line);
+}
+
+function readVaultOnlyLine(state: SiteLineState, line: string): void {
+  const marker = parseDocsSiteMarker(line);
+  if (marker?.name === 'end' && marker.isClosed) {
+    state.mode = 'shown';
+    return;
+  }
+
+  openSiteLineFence(state, line);
 }
 
 function renderAttachmentEmbed(params: RenderAttachmentEmbedParams): null | string {
@@ -670,12 +870,18 @@ function renderFence(fence: FenceState, closingLine: null | string, context: Dem
   }
 
   // A `code-button` block is a button in the vault, running the code under it. The site cannot run it, so it shows
-  // the code, titled with the button's caption.
-  const { body, properties } = splitFrontmatter(fence.lines.join('\n'));
-  const caption = typeof properties?.['caption'] === 'string' ? properties['caption'] : 'Run';
+  // the code, titled with the button's caption. A fence in a list item is indented with its item, and so is its code.
+  const { indent } = fence;
+  const { body, properties } = splitFrontmatter(fence.lines.map((line) => line.startsWith(indent) ? line.slice(indent.length) : line.trimStart()).join('\n'));
   const code = body.replace(/^\r?\n/, '').trimEnd();
+  if (DEMO_SETUP_CALL_REG_EXP.test(code)) {
+    // A button calling the vault's `demoSetup.ts` sets the vault up for a demo; its code means nothing on the site.
+    return [];
+  }
+
+  const caption = typeof properties?.['caption'] === 'string' ? properties['caption'] : 'Run';
   const marker = '`'.repeat(Math.max(MIN_FENCE_MARKER_LENGTH, ...[...code.matchAll(/`{3,}/g)].map((match) => match[0].length + 1)));
-  return [`${marker}ts title=${JSON.stringify(`Button: ${caption}`)}`, ...(code === '' ? [] : code.split('\n')), marker];
+  return [`${marker}ts title=${JSON.stringify(`Button: ${caption}`)}`, ...(code === '' ? [] : code.split('\n')), marker].map((line) => line === '' ? line : `${indent}${line}`);
 }
 
 // The info string's first word is the language; whatever follows it (a `title="..."`) is kept.
@@ -711,8 +917,11 @@ function renderLink(params: RenderLinkParams): null | string {
   }
 
   if (target.kind === 'note') {
-    // A note embed shows the note inline in Obsidian; the site links to its page instead.
-    return `[${shownText}](${target.route}${anchor}${title})`;
+    // A note embed shows the note inline in Obsidian; the site links to its page instead. A link whose text is the
+    // note's file name loses the leading number that orders the notes in the vault, as the page's title does.
+    const fileName = getLastSegment(safeDecode(pathPart)).replace(/\.md$/i, '');
+    const noteText = text === fileName ? getNoteTitleFromPath(fileName) : text;
+    return `[${isWikilink ? escapeLinkText(noteText) : noteText}](${target.route}${anchor}${title})`;
   }
 
   const embed = isEmbed ? renderAttachmentEmbed({ ...params, pathPart, shownText, url: target.embedUrl }) : null;
@@ -760,6 +969,30 @@ function safeDecode(value: string): string {
   } catch {
     return value;
   }
+}
+
+// Leaves out what the site does not publish: every `Try it` section, from its heading to the next heading of the same
+// or a higher level, and every part between the vault-only and end markers; unwraps every site-only comment block.
+// Fenced code is never looked into.
+function selectSiteLines(lines: readonly string[], notePath: string): SiteLines {
+  const state: SiteLineState = { fenceMarker: null, mode: 'shown', output: [], tryItLevel: 0, tryItLineIndex: null };
+  for (const line of lines) {
+    if (state.fenceMarker !== null) {
+      readFencedSiteLine(state, line, state.fenceMarker);
+    } else if (state.mode === 'vault-only') {
+      readVaultOnlyLine(state, line);
+    } else if (state.mode === 'site-only') {
+      readSiteOnlyLine(state, line);
+    } else {
+      readShownLine(state, line);
+    }
+  }
+
+  if (state.mode === 'vault-only') {
+    throw new Error(`The demo-vault note ${notePath} opens a part with ${DOCS_SITE_VAULT_ONLY_MARKER} and never closes it with ${DOCS_SITE_END_MARKER}.`);
+  }
+
+  return { lines: state.output, tryItLineIndex: state.tryItLineIndex };
 }
 
 function splitCodeSpans(line: string): CodeSpanPart[] {

@@ -19,6 +19,7 @@ import type {
 import {
   convertDemoVaultNote,
   convertMarkdownLines,
+  findVaultOnlyText,
   getNoteTitleFromPath,
   readDemoVaultNoteSettings,
   resolveCodeBlockLanguage,
@@ -27,6 +28,8 @@ import {
 } from './demo-vault-docs-markdown.ts';
 
 const TARGETS = new Map<string, DemoVaultLinkTarget>([
+  ['01 Feature.md', { kind: 'note', route: '../feature/' }],
+  ['01 Feature', { kind: 'note', route: '../feature/' }],
   ['Central topic', { kind: 'note', route: '../topics/central-topic/' }],
   ['clip.mp4', { embedUrl: '/site/vault-files/clip.mp4', kind: 'attachment', url: '../vault-files/clip.mp4' }],
   ['image.png', { embedUrl: '/site/vault-files/image.png', kind: 'attachment', url: '../vault-files/image.png' }],
@@ -95,6 +98,104 @@ describe('convertDemoVaultNote', () => {
       source: '---\nobsidian-dev-toolkit:\n  docs-site:\n    try-me: false\n---\n```code-button\nnoop();\n```\n'
     }, makeContext());
     expect(suppressed.tryMe).toBe(false);
+  });
+
+  it('should put the try-me aside in place of the first Try it section and drop every Try it section', () => {
+    const page = convertDemoVaultNote({
+      sidebarOrder: null,
+      source: dedent`
+        # Feature
+
+        Intro.
+
+        ## Try it
+
+        \`\`\`code-button
+        noop();
+        \`\`\`
+
+        \`\`\`md
+        # Not a heading
+        \`\`\`
+
+        ### Step 2
+
+        Press it.
+
+        ## Settings
+
+        Kept.
+
+        ### Try it again
+
+        Dropped.
+
+        #### Deeper
+
+        Dropped too.
+
+        ### Notes
+
+        Kept too.
+      `
+    }, makeContext());
+    expect(page.tryMe).toBe(true);
+    expect(page.markdown.split('---\n\n', 2)[1]).toBe(
+      `${dedent`
+        Intro.
+
+        :::tip[Try this in Obsidian]
+        This page is a note of the plugin's demo vault, and its buttons run only there: [open the demo vault](../demo-vault/) and open this note in Obsidian to try it.
+        :::
+
+        ## Settings
+
+        Kept.
+
+        ### Notes
+
+        Kept too.
+      `}\n`
+    );
+  });
+
+  it('should make a note with a Try it section a try-me note, unless the frontmatter says otherwise', () => {
+    expect(convertDemoVaultNote({ sidebarOrder: null, source: '## Try it\n\nDo it by hand.\n' }, makeContext()).markdown).toContain(':::tip[Try this in Obsidian]');
+    const suppressed = convertDemoVaultNote({
+      sidebarOrder: null,
+      source: '---\nobsidian-dev-toolkit:\n  docs-site:\n    try-me: false\n---\nBefore.\n\n## Try it\n\nDo it by hand.\n'
+    }, makeContext());
+    expect(suppressed.tryMe).toBe(false);
+    expect(suppressed.markdown).not.toContain('Do it by hand.');
+    expect(suppressed.markdown).toContain('Before.');
+  });
+
+  it('should drop the vault-only parts and show the site-only blocks', () => {
+    const page = convertDemoVaultNote({
+      sidebarOrder: null,
+      source: dedent`
+        %% docs-site: vault-only %%
+        Welcome to the demo vault.
+        \`\`\`md
+        %% docs-site: end %%
+        \`\`\`
+        %% docs-site: end %%
+        %% docs-site: site-only
+        Read [[01 Feature]] first.
+        %%
+        Shared.
+        %% docs-site: other %%
+        %% docs-site: site-only
+        Unclosed site-only text.
+      `
+    }, makeContext());
+    expect(page.markdown.split('---\n\n', 2)[1]).toBe('Read [Feature](../feature/) first.\nShared.\n\nUnclosed site-only text.\n');
+  });
+
+  it('should refuse a vault-only part that is never closed', () => {
+    expect(() => convertDemoVaultNote({ sidebarOrder: null, source: '%% docs-site: vault-only %%\nText.\n' }, makeContext())).toThrow(
+      'The demo-vault note 01 Feature.md opens a part with %% docs-site: vault-only %% and never closes it with %% docs-site: end %%.'
+    );
   });
 
   it('should show the note properties as a YAML block, without the toolkit settings', () => {
@@ -251,6 +352,20 @@ describe('convertMarkdownLines', () => {
     expect(convertBody('```code-button\nnoop();')).toBe('```ts title="Button: Run"\nnoop();\n```');
   });
 
+  it('should drop a code button that calls demoSetup.ts, and keep a list item button indented with its item', () => {
+    expect(convertBody('Before\n```code-button\nawait require("/demoSetup.ts").resetDemo(app);\n```\nAfter')).toBe('Before\nAfter');
+    expect(convertBody('1. Run:\n\n   ```code-button\n   ---\n   caption: Go\n   ---\n   noop();\n\n   done();\n   ```\n2. Next')).toBe(
+      '1. Run:\n\n   ```ts title="Button: Go"\n   noop();\n\n   done();\n   ```\n2. Next'
+    );
+    expect(convertBody('   ```code-button\n  noop();\n   ```')).toBe('   ```ts title="Button: Run"\n   noop();\n   ```');
+  });
+
+  it('should drop the leading number from link text that is the linked note\'s file name', () => {
+    expect(convertBody('[01 Feature](<./01 Feature.md>) [[01 Feature]] [[01 Feature#Use]] [Read 01 Feature](<./01%20Feature.md>)')).toBe(
+      '[Feature](../feature/) [Feature](../feature/) [Feature](../feature/#use) [Read 01 Feature](../feature/)'
+    );
+  });
+
   it('should turn callouts into asides, with their title, and the type as the default title', () => {
     expect(convertBody('> [!NOTE] Honest [expectations]\n>\n> Body with [[Central topic]].\nAfter')).toBe(
       `${String.raw`:::note[Honest \[expectations\]]`}\n\nBody with [Central topic](../topics/central-topic/).\n:::\nAfter`
@@ -273,6 +388,36 @@ describe('convertMarkdownLines', () => {
 
   it('should map an unclosed fence too', () => {
     expect(convertMarkdownLines(['```dataview', 'LIST'], makeContext({ codeBlockLanguages: { dataview: 'sql' } }))).toEqual(['```sql', 'LIST']);
+  });
+});
+
+describe('findVaultOnlyText', () => {
+  it('should find a code-button fence, a demoSetup call and a welcome to the demo vault', () => {
+    expect(findVaultOnlyText(dedent`
+      Welcome to the [Sample](https://example.com/) demo vault.
+      \`\`\`code-button
+      await require('/demoSetup.ts').resetDemo(app);
+      \`\`\`
+      Run \`require("demoSetup")\` here.
+    `)).toEqual([
+      { kind: 'welcome', lineNumber: 1, text: 'Welcome to the [Sample](https://example.com/) demo vault.' },
+      { kind: 'code-button', lineNumber: 2, text: '```code-button' },
+      { kind: 'demo-setup-call', lineNumber: 3, text: 'await require(\'/demoSetup.ts\').resetDemo(app);' },
+      { kind: 'demo-setup-call', lineNumber: 5, text: 'Run `require("demoSetup")` here.' }
+    ]);
+  });
+
+  it('should leave code-button syntax shown inside another fence, welcome wording in code, and prose mentions alone', () => {
+    expect(findVaultOnlyText(dedent`
+      \`\`\`\`md
+      \`\`\`code-button
+      noop();
+      \`\`\`
+      \`\`\`\`
+      The string \`Welcome to the demo vault\` is code.
+      The vault's \`demoSetup.ts\` holds the shared button code.
+      Open the demo vault to try it.
+    `)).toEqual([]);
   });
 });
 
