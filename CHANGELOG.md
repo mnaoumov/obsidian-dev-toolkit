@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 15.5.0
+
+This release has 2 new features and 1 fix. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- **linters:** know `Link Editor`, the new name of `Edit Link Alias`
+- **plugin-readme-shape:** report a plugin README with no Quick start
+
+### Fixed
+
+- **deps:** admit @mnaoumov/typescript-dev-toolkit 15 in the peer range
+
 ## 15.4.0
 
 This release has 1 new feature.
