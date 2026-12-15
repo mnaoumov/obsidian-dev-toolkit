@@ -87,7 +87,7 @@ export default function obsidianPluginWebpackLoader(this: LoaderContext<Obsidian
 }
 
 async function transformModule(context: LoaderContext<ObsidianPluginWebpackLoaderOptions>, source: Buffer): Promise<LoaderResult> {
-  const { isProductionBuild, kind, styles } = context.getOptions();
+  const { isProductionBuild, kind, styles = {} } = context.getOptions();
   const filePath = context.resourcePath;
   const code = source.toString('utf-8');
   switch (kind) {
@@ -95,7 +95,7 @@ async function transformModule(context: LoaderContext<ObsidianPluginWebpackLoade
       return await transformSolid({ code, filePath, isProductionBuild });
     }
     case 'stylesheet': {
-      const result = await transformCss({ filePath, isCssModuleScoped: false, isProductionBuild, source: code, styles: styles ?? {} });
+      const result = await transformCss({ filePath, isCssModuleScoped: false, isProductionBuild, source: code, styles });
       for (const dependency of result.dependencies) {
         context.addDependency(dependency);
       }
