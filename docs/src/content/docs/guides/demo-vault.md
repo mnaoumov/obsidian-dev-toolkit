@@ -421,7 +421,22 @@ The demo vault can also be the plugin's documentation site, built with the same 
 - **Links follow the notes.** A Markdown link to a note (`[Central topic](<./Topics/Central topic.md>)`, the angle-bracket form included), a wikilink and a link to a heading point at the note's page, and a link or embed whose target is missing renders as its text. A linked or embedded file other than a note, one under `_assets` included, is copied into the site and linked, and an embedded image or video is shown.
 - **Obsidian syntax becomes `Starlight` syntax.** A callout becomes an aside, with its title, `%%comments%%` and block ids are dropped, `==highlights==` become marks, and a note's properties are shown as a YAML block.
 - **A plugin's own code block languages can be highlighted as the language inside them.** The site's highlighter does not know a block language such as `dataview` or `ad-note`, so it shows the block as plain text and the build warns once per block. Map each to the language its content is written in with `codeBlockLanguages` in the site's configuration, for example `{ 'advanced-metadata-cache': 'yaml', 'ad-*': 'md' }`: a key ending in `*` matches every language starting with the rest of it, an exact key wins over a pattern, and the rest of the fence's info string, such as a `title`, is kept.
-- **A note with a `code-button` block is a try-me note.** Its buttons are shown as code titled with their caption, under a "Try this in Obsidian" aside linking the demo-vault page. A property decides it outright, and can also leave a note out of the site, for a note the site cannot carry, such as one that links to a misspelled website on purpose:
+- **Link text that is a note's file name loses its leading number**, as the sidebar and the page titles do: `[01 Feature](<./01 Feature.md>)` and `[[01 Feature]]` both read "Feature" on the site. The vault keeps the number, which orders its notes.
+- **A note with a `code-button` block or a `Try it` section is a try-me note.** The site cannot run a button, so it shows a "Try this in Obsidian" aside linking the demo-vault page instead. **Every `Try it` section is left out of the site** (a heading of any level starting `Try it`, up to the next heading of the same or a higher level, as in [Authoring the notes](#authoring-the-notes)), and the aside takes the place of the first one; a try-me note with no `Try it` section shows the aside at the top. **A button whose code calls `require('/demoSetup.ts')` is left out wherever it is**, since it only sets the vault up; any other button is shown as code titled with its caption, which is what a note teaching the buttons themselves wants.
+- **The rest of the vault-only text is marked in the note, with Obsidian comments, so the vault hides the markers.** Everything between a line `%% docs-site: vault-only %%` and a line `%% docs-site: end %%` stays in the vault and is left out of the site. A comment block opened by a line `%% docs-site: site-only` and closed by a line `%%` is the reverse: hidden in the vault and shown on the site. Together they keep one note the source of both, which is how the start note gets its site wording:
+
+  ```md
+  %% docs-site: vault-only %%
+  Welcome to the Sample demo vault. Open [01 Feature](<./01 Feature.md>) and press its first button.
+  %% docs-site: end %%
+
+  %% docs-site: site-only
+  `Sample` does one thing well. Read [01 Feature](<./01 Feature.md>) to see what.
+  %%
+  ```
+
+- **The build fails when a page would still publish vault-only text**: a `code-button` block, a `require()` of `demoSetup.ts` (in prose or in code), or a welcome to the demo vault outside code. The error names each note, the page and line, and the markers that leave the text out. A vault-only marker with no end marker fails too.
+- **A property decides whether a note is a try-me note outright**, and can also leave a note out of the site, for a note the site cannot carry, such as one that links to a misspelled website on purpose:
 
 ```yaml
 obsidian-dev-toolkit:
