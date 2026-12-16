@@ -29,6 +29,7 @@ name: Obsidian Plugin Release
 #     push:
 #       tags: ['*']
 #   permissions:
+#     actions: write
 #     contents: write
 #     id-token: write
 #     attestations: write
@@ -53,6 +54,7 @@ name: Obsidian Plugin Release
 #     group: release
 #     cancel-in-progress: false
 #   permissions:
+#     actions: write
 #     contents: write
 #     id-token: write
 #     attestations: write
@@ -68,6 +70,12 @@ name: Obsidian Plugin Release
 # fast-forward the branch to the tag by hand. A push made with `GITHUB_TOKEN` starts no other workflow, so a tag-push
 # release workflow beside this one does not release the tag a second time.
 #
+# `GitHub` starts no workflow from a release published with `GITHUB_TOKEN`, so a `build-pages.yml` triggered by a
+# published release never runs for a release made here. `pages` therefore starts the `pages-workflow` itself, on the
+# default branch, once the release is published (and the branch moved, in bump mode): a `workflow_dispatch` is the one
+# event `GITHUB_TOKEN` may raise that does start a workflow. It needs the caller's `actions: write`; without it, or
+# without such a workflow, the job says so and passes, since the release is public by then.
+#
 # Every input is documented at https://mnaoumov.dev/obsidian-dev-toolkit/guides/ci-and-release/.
 #
 # Plugin code runs only in jobs with `contents: read` alone and a checkout that keeps no credentials: `gate` (the gate
@@ -76,7 +84,8 @@ name: Obsidian Plugin Release
 # notes leave as an artifact). The jobs that hold the caller's write token run no checkout and no plugin code:
 # `push-tag` refuses the bundle unless its commit's only parent is the gated commit, it changes nothing but the version files, and the default branch has not moved, and
 # then pushes the tag; `release` attests the files it received and publishes them, and is the one job that holds the
-# signing identity; `publish-branch` fast-forwards the default branch to the release commit. Those three declare no
+# signing identity; `publish-branch` fast-forwards the default branch to the release commit; `pages` starts the
+# documentation site build. Those four declare no
 # permissions of their own on purpose: a called job that requests more than the caller grants fails the whole run before
 # it starts, so declaring `id-token: write` would break a caller that turns `attest` off and grants `contents: write`
 # alone.
@@ -149,6 +158,10 @@ on:
         description: Create the release as a draft; tag mode only
         type: boolean
         default: false
+      pages-workflow:
+        description: The workflow that builds the documentation site, started on the default branch once the release is published (none when empty)
+        type: string
+        default: build-pages.yml
       runs-on:
         description: The runner label of every job (a fixed image by default, so a new ubuntu-latest cannot change the build)
         type: string
@@ -925,3 +938,28 @@ jobs:
           fi
           git push -q origin "$COMMIT:refs/heads/$DEFAULT_BRANCH"
           echo "Moved $DEFAULT_BRANCH to the release commit $COMMIT ($TAG)."
+
+  pages:
+    needs: [release, publish-branch]
+    # After the branch moved in bump mode, so the site is built from the release commit; never for a draft.
+    if: ${{ !cancelled() && inputs.pages-workflow != '' && !inputs.draft && needs.release.result == 'success' && (needs.publish-branch.result == 'success' || (needs.publish-branch.result == 'skipped' && inputs.bump == '')) }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    # No `permissions`: this job takes the caller's grant (see the top), and needs its `actions: write`.
+    env:
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      GH_TOKEN: ${{ github.token }}
+      PAGES_WORKFLOW: ${{ inputs.pages-workflow }}
+    steps:
+      # No checkout and no install: nothing of the plugin's runs in a job that holds the write token.
+      - name: Start the documentation site build
+        # A release published with `GITHUB_TOKEN` starts no workflow, but a `workflow_dispatch` raised with it does.
+        run: |
+          if output="$(gh workflow run "$PAGES_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" 2>&1)"; then
+            echo "Started $PAGES_WORKFLOW on $DEFAULT_BRANCH."
+          elif printf '%s' "$output" | grep -qiE 'HTTP 404|could not find any workflows'; then
+            echo "The repository has no $PAGES_WORKFLOW workflow, so no documentation site build was started."
+          else
+            printf '%s\n' "$output"
+            echo "::warning::$PAGES_WORKFLOW was not started, so the documentation site still shows the previous release. Grant \`actions: write\` in the permissions of the workflow that calls this one, and start $PAGES_WORKFLOW on $DEFAULT_BRANCH by hand for this release."
+          fi

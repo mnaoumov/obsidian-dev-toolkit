@@ -13,11 +13,12 @@ import {
   runCheckPluginCli
 } from './plugin-check-cli.ts';
 
-const { mockAnalyzePluginApiVersion, mockRunScannerCheck, mockValidatePluginRelease, mockValidateProjectBuildScript, mockValidateProjectWorkflowPins } = vi.hoisted(() => ({
+const { mockAnalyzePluginApiVersion, mockRunScannerCheck, mockValidatePluginRelease, mockValidateProjectBuildScript, mockValidateProjectReleasePagesPermission, mockValidateProjectWorkflowPins } = vi.hoisted(() => ({
   mockAnalyzePluginApiVersion: vi.fn(),
   mockRunScannerCheck: vi.fn(),
   mockValidatePluginRelease: vi.fn(),
   mockValidateProjectBuildScript: vi.fn(),
+  mockValidateProjectReleasePagesPermission: vi.fn(),
   mockValidateProjectWorkflowPins: vi.fn()
 }));
 
@@ -35,6 +36,8 @@ vi.mock('./plugin-api-version-check.ts', () => ({ analyzePluginApiVersion: mockA
 vi.mock('./workflow-pins.ts', () => ({ validateProjectWorkflowPins: mockValidateProjectWorkflowPins }));
 
 vi.mock('./plugin-build-script-check.ts', () => ({ validateProjectBuildScript: mockValidateProjectBuildScript }));
+
+vi.mock('./release-pages-permission.ts', () => ({ validateProjectReleasePagesPermission: mockValidateProjectReleasePagesPermission }));
 
 describe('parseCheckPluginArguments', () => {
   it('should leave every option out by default', () => {
@@ -93,6 +96,8 @@ describe('runCheckPluginCli', () => {
     mockValidateProjectWorkflowPins.mockResolvedValue([]);
     mockValidateProjectBuildScript.mockReset();
     mockValidateProjectBuildScript.mockResolvedValue([]);
+    mockValidateProjectReleasePagesPermission.mockReset();
+    mockValidateProjectReleasePagesPermission.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -127,6 +132,13 @@ describe('runCheckPluginCli', () => {
     mockValidateProjectBuildScript.mockResolvedValue([{ level: 'warning', message: 'script', ruleId: 'build-script-not-toolkit' }]);
     expect(await runCheckPluginCli([])).toBe(0);
     expect(stdout.join('')).toBe('warning: script (build-script-not-toolkit)\n');
+  });
+
+  it('should report a release Pages permission warning without failing', async () => {
+    mockValidatePluginRelease.mockResolvedValue([]);
+    mockValidateProjectReleasePagesPermission.mockResolvedValue([{ level: 'warning', message: 'pages', ruleId: 'release-pages-permission' }]);
+    expect(await runCheckPluginCli([])).toBe(0);
+    expect(stdout.join('')).toBe('warning: pages (release-pages-permission)\n');
   });
 
   it('should run the scanner when asked and fail on its exit code', async () => {
