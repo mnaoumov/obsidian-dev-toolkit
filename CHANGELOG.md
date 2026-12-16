@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 16.1.0
+
+This release has 1 new feature and 1 fix.
+
+### New
+
+- **linters:** plugin-readme-shape hasDocsSite option for a plugin with no docs site
+
+### Fixed
+
+- **docs-site:** point each plugin docs page edit link at its demo-vault note
+
 ## 16.0.0
 
 This release has 1 new feature.
