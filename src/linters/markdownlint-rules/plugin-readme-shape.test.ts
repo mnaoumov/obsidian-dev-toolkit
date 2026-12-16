@@ -175,6 +175,13 @@ describe('plugin-readme-shape', () => {
     expect(await lintFile(readme, { ruleOptions: { requiresDebuggingEntry: false } })).toEqual([]);
   });
 
+  it('should honor hasDocsSite: false', async () => {
+    const startNote = 'https://github.com/mnaoumov/obsidian-sample/blob/HEAD/demo-vault/00%20Start.md';
+    const readme = GOOD.replaceAll('https://mnaoumov.dev/obsidian-sample/)', () => `${startNote})`);
+    expect(details(await lintFile(readme))).toHaveLength(2);
+    expect(await lintFile(readme, { ruleOptions: { hasDocsSite: false } })).toEqual([]);
+  });
+
   it.each([
     ['a repository string', 'mnaoumov/obsidian-sample'],
     ['a github: shorthand', 'github:mnaoumov/obsidian-sample'],
