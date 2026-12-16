@@ -162,6 +162,36 @@ describe('judgeReadmeSkeleton', () => {
     expect(judgeReadmeSkeleton(readme.replace('- [Changelog](./CHANGELOG.md)', () => `- [Docs](${SITE})`), { ...CONTEXT, requiresDebuggingEntry: false })).toEqual([]);
   });
 
+  describe('with hasDocsSite: false', () => {
+    const START_NOTE = 'https://github.com/mnaoumov/obsidian-sample/blob/HEAD/demo-vault/00%20Start.md';
+    const NO_SITE = { ...CONTEXT, hasDocsSite: false };
+    const WITHOUT_SITE = GOOD.replace(`[Browsing it online](${SITE})`, () => `[Browsing it online](${START_NOTE})`).replace(`- [Full documentation](${SITE})`, () => `- [Full documentation](${START_NOTE})`);
+
+    it('passes a README that links the demo vault on GitHub and no docs site', () => {
+      expect(judgeReadmeSkeleton(WITHOUT_SITE, NO_SITE)).toEqual([]);
+    });
+
+    it('still reports both docs-site findings by default', () => {
+      expect(judgeReadmeSkeleton(WITHOUT_SITE, CONTEXT)).toEqual([
+        `## Quick start does not offer the demo vault online at ${SITE}`,
+        `## Documentation does not link the docs site ${SITE}`
+      ]);
+    });
+
+    it('fails a quick start with no online demo vault link, the download and the Releases link not counting', () => {
+      const finding = '## Quick start does not offer the demo vault online: no absolute https link into its demo-vault/ folder';
+      expect(judgeReadmeSkeleton(WITHOUT_SITE.replace(`[Browsing it online](${START_NOTE})`, 'Browsing it online'), NO_SITE)).toEqual([finding]);
+      expect(judgeReadmeSkeleton(WITHOUT_SITE.replace(START_NOTE, 'https://github.com/mnaoumov/obsidian-sample/releases/latest/download/demo-vault/sample-demo-vault.zip'), NO_SITE)).toEqual([finding]);
+      expect(judgeReadmeSkeleton(WITHOUT_SITE.replace(START_NOTE, './demo-vault/00%20Start.md'), NO_SITE)).toEqual([finding]);
+    });
+
+    it('still fails a Documentation entry that is not an absolute https link', () => {
+      expect(judgeReadmeSkeleton(WITHOUT_SITE.replace(`- [Full documentation](${START_NOTE})`, '- [Full documentation](./demo-vault/00%20Start.md)'), NO_SITE)).toEqual([
+        '## Documentation entry is not an absolute https link: - [Full documentation](./demo-vault/00%20Start.md)'
+      ]);
+    });
+  });
+
   it('fails a Documentation section with no list', () => {
     expect(judgeReadmeSkeleton(GOOD.replace(/## Documentation\n\n(?:- .*\n)+/u, '## Documentation\n\nSee the site.\n'), CONTEXT)).toEqual(['## Documentation holds no list of links']);
   });

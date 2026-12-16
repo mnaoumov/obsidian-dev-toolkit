@@ -195,6 +195,8 @@ export const config = {
 };
 ```
 
+A plugin with no docs site at `https://mnaoumov.dev/<repo name>/`, such as a template whose documentation is its demo vault on `GitHub`, sets `hasDocsSite: false`: the Documentation list then need not link the site, and the Quick start offers the demo vault online through any absolute `https` link into the repository's `demo-vault/` folder, such as its start note on `GitHub`, never a `.zip` download. Every Documentation entry must still be an absolute `https` link.
+
 A deprecated plugin whose README only points to its successor sets `requiresSkeleton: false` instead, which leaves the skeleton unchecked and still checks its demo films.
 
 ## Mobile screenshots without the live status bar

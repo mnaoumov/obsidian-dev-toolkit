@@ -14,7 +14,8 @@
  * Every other Markdown file, and the `README.md` of a project that is not a plugin, is left alone. The plugin id comes
  * from `manifest.json`, and the `<owner>/<repo>` slug from the rule's `repo` option, else `package.json`
  * `repository`, else the `origin` URL in `.git/config`. A plugin exempt from the Documentation list's debugging entry
- * sets `requiresDebuggingEntry: false`, and a deprecated plugin whose README only points to its successor sets
+ * sets `requiresDebuggingEntry: false`, a plugin with no docs site at `https://mnaoumov.dev/<repo name>/` sets
+ * `hasDocsSite: false`, and a deprecated plugin whose README only points to its successor sets
  * `requiresSkeleton: false`, which leaves the skeleton unchecked.
  *
  * Nothing is fixable: each finding needs prose the rule cannot write.
@@ -52,6 +53,14 @@ export const PLUGIN_README_SHAPE_RULE_NAME = 'plugin-readme-shape';
  * Options of the `plugin-readme-shape` rule.
  */
 export interface PluginReadmeShapeRuleOptions {
+  /**
+   * Whether the plugin has a docs site at `https://mnaoumov.dev/<repo name>/`. Default `true`. A plugin without one
+   * (a template whose documentation is its demo vault on `GitHub`) sets it to `false`: the Documentation list then
+   * need not link the site, and the Quick start may offer the demo vault online through any absolute https link into
+   * the repository's `demo-vault/` folder.
+   */
+  readonly hasDocsSite?: boolean;
+
   /**
    * The `<owner>/<repo>` slug, when neither `package.json` `repository` nor the `origin` remote names it.
    */
@@ -123,7 +132,12 @@ export const pluginReadmeShapeRule: Rule = {
       });
     } else if (requiresSkeleton) {
       const quickStartLine = params.lines.findIndex((line) => /^##\s+Quick start\s*$/u.test(line)) + 1;
-      const skeletonFindings = judgeReadmeSkeleton(readme, { pluginId, repo, requiresDebuggingEntry: options.requiresDebuggingEntry ?? true });
+      const skeletonFindings = judgeReadmeSkeleton(readme, {
+        hasDocsSite: options.hasDocsSite ?? true,
+        pluginId,
+        repo,
+        requiresDebuggingEntry: options.requiresDebuggingEntry ?? true
+      });
       reportAll(onError, skeletonFindings, quickStartLine);
     }
 

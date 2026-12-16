@@ -43,6 +43,12 @@ const MIN_TOP_FEATURES = 3;
  */
 export interface SkeletonContext {
   /**
+   * Whether the plugin has a docs site at `https://mnaoumov.dev/<repo name>/`. Default `true`. When `false`, the Documentation
+   * list need not link the site, and the Quick start offers the demo vault online through any absolute https link into
+   * the repository's `demo-vault/` folder (its start note on `GitHub`, say) instead; a `.zip` download does not count.
+   */
+  readonly hasDocsSite?: boolean;
+  /**
    * The plugin's `manifest.json` id.
    */
   readonly pluginId: string;
@@ -153,6 +159,11 @@ function countSentences(text: string): number {
   return text.split(/[.!?](?:\s|$)/u).filter((sentence) => /\p{L}/u.test(sentence)).length;
 }
 
+function hasOnlineDemoVaultLink(text: string): boolean {
+  return Array.from(text.matchAll(/\]\(https:\/\/[^)\s]+\)/gu), ([link]) => link.slice(']('.length, -')'.length))
+    .some((url) => url.includes('/demo-vault/') && !/\.zip(?:[?#]|$)/iu.test(url));
+}
+
 function isListItem(line: string): boolean {
   return /^\s*(?:[-*]|\d+\.)\s+\S/u.test(line);
 }
@@ -177,7 +188,7 @@ function judgeDocumentation(section: Section | undefined, context: SkeletonConte
     }
   }
   const site = docsSiteRoot(context.repo);
-  if (items.every((item) => !item.includes(`](${site}`))) {
+  if ((context.hasDocsSite ?? true) && items.every((item) => !item.includes(`](${site}`))) {
     findings.push(`## Documentation does not link the docs site ${site}`);
   }
   if (context.requiresDebuggingEntry && items.every((item) => !(item.includes(`\`${context.pluginId}\``) && item.includes('https://mnaoumov.dev/obsidian-lib/guides/debugging/')))) {
@@ -285,8 +296,12 @@ function judgeQuickStart(section: Section | undefined, context: SkeletonContext)
     findings.push(`## Quick start has ${String(steps)} steps; the skeleton wants ${String(MIN_QUICK_START_STEPS)} or ${String(MAX_QUICK_START_STEPS)}`);
   }
   const text = section.body.join('\n');
-  if (!text.includes(`](${docsSiteRoot(context.repo)}`)) {
-    findings.push(`## Quick start does not offer the demo vault online at ${docsSiteRoot(context.repo)}`);
+  if (context.hasDocsSite ?? true) {
+    if (!text.includes(`](${docsSiteRoot(context.repo)}`)) {
+      findings.push(`## Quick start does not offer the demo vault online at ${docsSiteRoot(context.repo)}`);
+    }
+  } else if (!hasOnlineDemoVaultLink(text)) {
+    findings.push('## Quick start does not offer the demo vault online: no absolute https link into its demo-vault/ folder');
   }
   if (!text.includes(`${context.pluginId}-demo-vault.zip`)) {
     findings.push(`## Quick start does not offer the ${context.pluginId}-demo-vault.zip download`);
