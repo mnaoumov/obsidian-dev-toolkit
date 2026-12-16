@@ -77,6 +77,7 @@ on:
     tags: ['*']
 
 permissions:
+  actions: write
   contents: write
   id-token: write
   attestations: write
@@ -114,13 +115,16 @@ The `release` job then receives the assets and the notes, with no checkout and n
 1. **Attests the assets' build provenance** with `actions/attest`, so anyone can check them with `gh attestation verify <file> --repo <owner>/<repo>`. This runs before the release is published, so a failed attestation leaves no public release behind.
 2. **Publishes the release.** A tag with a `-` in it makes a pre-release. When a draft release with the tag exists already, its assets are replaced. A published release is never changed: its assets are what users downloaded and what the attestations name, so the job fails and you release a new version instead.
 
+Last, the `pages` job starts the documentation site build. The release is published with the workflow's `GITHUB_TOKEN`, and `GitHub` starts no workflow from an event that token raises, so a `build-pages.yml` triggered by a published release never runs for a release made here, and the docs site would keep showing the previous release. So `pages` runs `gh workflow run <pages-workflow> --ref <default branch>` itself: a `workflow_dispatch` is the one event `GITHUB_TOKEN` may raise that does start a workflow. It needs `actions: write` in the caller's permissions, as in the example above. Without that grant it prints a warning naming it and passes, since the release is public by then; start the Pages workflow by hand for that release, and add the grant (`npx check-plugin` reports a caller that lacks it). A repository without the Pages workflow gets a notice and nothing else, and a draft release starts nothing. The site is built from the default branch, which in tag mode you push after the run, so in tag mode push the branch first if the site should show the new version at once, or start the Pages workflow again once you have.
+
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `build-command` | empty | The command that builds the plugin into `dist/build`. When it is empty, it is `<package manager> run build`. |
 | `tag` | empty | The tag to release. When it is empty, it is the pushed tag. |
 | `demo-vault` | `true` | Archive `demo-vault/` into the release. It needs the toolkit installed; set it to `false` to skip the archive. |
-| `attest` | `true` | Attest the assets. Without it, the caller needs only `contents: write`. |
+| `attest` | `true` | Attest the assets. Without it, the caller needs only `contents: write` (and `actions: write` for `pages`). |
 | `draft` | `false` | Create the release as a draft. |
+| `pages-workflow` | `build-pages.yml` | The workflow `pages` starts on the default branch once the release is published. Set it to an empty string to start none. |
 
 The toolkit's own `npm run release` (see [Commands](/obsidian-dev-toolkit/guides/cli-commands/#version-management)) bumps the version, tags and creates the release from your machine. A plugin that releases that way does not need this workflow, only the attestation one below.
 
@@ -149,6 +153,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: write
   contents: write
   id-token: write
   attestations: write
@@ -170,6 +175,7 @@ Start it from the repository's Actions tab, or with `gh workflow run release.yml
 4. **`push-tag`** holds the write token and runs no plugin code. It refuses the bundle unless the release commit's only parent is the gated commit, the commit changes nothing but `manifest.json`, `manifest-beta.json`, `package.json`, `package-lock.json`, `versions.json` and `CHANGELOG.md`, and the default branch still points at the gated commit. Then it pushes the tag alone.
 5. **`build`** and **`release`** release that tag exactly as in tag mode.
 6. **`publish-branch`** holds the write token and runs no plugin code. Once the release is public, it checks that the default branch has not moved, and fast-forwards it to the release commit. So the branch never names a release that does not exist, the same order `npm run release` keeps.
+7. **`pages`** then starts the Pages workflow on the default branch, as in tag mode, so the site is built from the release commit.
 
 With `dry-run` on, `prepare` runs the release script with `--dry-run` as well and the run stops there: nothing is committed, tagged, pushed or published, and the run's summary says what the release would have been.
 

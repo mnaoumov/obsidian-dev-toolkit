@@ -2,6 +2,7 @@
  * @file
  *
  * The `check-plugin` command: runs {@link validatePluginRelease}, {@link validateProjectWorkflowPins},
+ * {@link validateProjectReleasePagesPermission},
  * {@link validateProjectBuildScript} and, with `--scanner`,
  * {@link runScannerCheck}, prints what they found and turns it into an exit code. A plugin runs it before a release, or
  * to reproduce a scanner finding on its own machine.
@@ -21,6 +22,7 @@ import {
   validatePluginRelease
 } from './plugin-release-checks.ts';
 import { runScannerCheck } from './plugin-scanner-check.ts';
+import { validateProjectReleasePagesPermission } from './release-pages-permission.ts';
 import { validateProjectWorkflowPins } from './workflow-pins.ts';
 
 /**
@@ -105,7 +107,8 @@ export async function runCheckPluginCli($arguments: string[]): Promise<number> {
     const findings = [
       ...(await validatePluginRelease(releaseParams)),
       ...(await validateProjectWorkflowPins()),
-      ...(await validateProjectBuildScript())
+      ...(await validateProjectBuildScript()),
+      ...(await validateProjectReleasePagesPermission())
     ];
     const hasErrors = hasPluginCheckErrors(findings);
     process.stdout.write(findings.length === 0 ? 'Manifest and release checks passed.\n' : `${formatPluginCheckFindings(findings)}\n`);

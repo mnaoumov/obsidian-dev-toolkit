@@ -83,7 +83,7 @@ const REUSABLE_WORKFLOWS = ['obsidian-plugin-ci.yml', 'obsidian-plugin-release.y
 const BADGE_CONDITION = 'inputs.coverage-badge && github.event_name == \'push\' && github.ref == format(\'refs/heads/{0}\', github.event.repository.default_branch)';
 const SHARED_SETUP_STEPS = ['Resolve settings', 'Setup pnpm', 'Setup Bun', 'Enable Corepack', 'Setup Node.js'];
 const RELEASE_CODE_JOBS = ['gate', 'android', 'prepare', 'build'];
-const RELEASE_WRITE_JOBS = ['push-tag', 'release', 'publish-branch'];
+const RELEASE_WRITE_JOBS = ['push-tag', 'release', 'publish-branch', 'pages'];
 const BASH = findBash();
 // Every case under bash spawns processes, which a full gate slows by an order of magnitude while the other test projects
 // run beside it: measured alone at 0.1-1.5 s a case and 6-9 s a badge case, under the gate one case took 5.5 s and one
@@ -232,6 +232,16 @@ describe('the reusable workflows', () => {
       expect(release.jobs['publish-branch']?.if).toBe(
         // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
         '${{ !cancelled() && inputs.bump != \'\' && needs.release.result == \'success\' }}'
+      );
+    });
+
+    it('should start the documentation site build after the release, and after the branch moved in bump mode', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      expect(release.on.workflow_call.inputs['pages-workflow']?.default).toBe('build-pages.yml');
+      expect(release.jobs['pages']?.needs).toEqual(['release', 'publish-branch']);
+      expect(release.jobs['pages']?.if).toBe(
+        // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+        '${{ !cancelled() && inputs.pages-workflow != \'\' && !inputs.draft && needs.release.result == \'success\' && (needs.publish-branch.result == \'success\' || (needs.publish-branch.result == \'skipped\' && inputs.bump == \'\')) }}'
       );
     });
   });
@@ -872,6 +882,46 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       expect(result.status).toBe(1);
       expect(result.output).toContain('::error::The release \'1.2.3\' is already published.');
       expect(calls).toEqual(['release view 1.2.3 --repo owner/plugin --json isDraft --jq .isDraft']);
+    });
+  });
+
+  describe('Start the documentation site build', () => {
+    async function startPagesBuild(ghScript: string): Promise<PublishResult> {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const binFolder = join(folder, 'bin');
+      const ghLog = join(folder, 'gh.log');
+      await mkdir(binFolder, { recursive: true });
+      await writeFile(join(binFolder, 'gh'), `#!/usr/bin/env bash\necho "$*" >> "${toPosix(ghLog)}"\n${ghScript}\n`, { mode: 0o755 });
+      const result = runStep(getRun(release, 'Start the documentation site build'), folder, {
+        DEFAULT_BRANCH: 'main',
+        GITHUB_REPOSITORY: 'owner/plugin',
+        PAGES_WORKFLOW: 'build-pages.yml',
+        PATH: `${binFolder}${delimiter}${process.env['PATH'] ?? ''}`
+      });
+      const ghLogText = existsSync(ghLog) ? await readFile(ghLog, 'utf-8') : '';
+      return { calls: ghLogText ? ghLogText.trim().split('\n') : [], result };
+    }
+
+    it('should dispatch the workflow on the default branch', async () => {
+      const { calls, result } = await startPagesBuild('exit 0');
+      expect(result.status, result.output).toBe(0);
+      expect(calls).toEqual(['workflow run build-pages.yml --repo owner/plugin --ref main']);
+      expect(result.output).toContain('Started build-pages.yml on main.');
+    });
+
+    it('should pass quietly when the repository has no such workflow', async () => {
+      const { result } = await startPagesBuild('echo "HTTP 404: Not Found (https://api.github.com/repos/owner/plugin/actions/workflows/build-pages.yml)" >&2; exit 1');
+      expect(result.status, result.output).toBe(0);
+      expect(result.output).toContain('The repository has no build-pages.yml workflow');
+      expect(result.output).not.toContain('::warning::');
+    });
+
+    it('should warn, naming actions: write, when the dispatch is refused', async () => {
+      const { result } = await startPagesBuild('echo "HTTP 403: Resource not accessible by integration" >&2; exit 1');
+      expect(result.status, result.output).toBe(0);
+      expect(result.output).toContain('HTTP 403: Resource not accessible by integration');
+      expect(result.output).toContain('::warning::build-pages.yml was not started');
+      expect(result.output).toContain('Grant `actions: write`');
     });
   });
 
