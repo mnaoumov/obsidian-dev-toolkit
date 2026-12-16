@@ -435,6 +435,7 @@ The demo vault can also be the plugin's documentation site, built with the same 
   %%
   ```
 
+- **Each page's `Edit page` link opens the note it was generated from** (`<repo>/edit/main/demo-vault/<note path>`, with the folder `vaultDirectory` names), not the generated page file, which the plugin's `.gitignore` excludes, so the site-wide link to it would answer 404.
 - **The build fails when a page would still publish vault-only text**: a `code-button` block, a `require()` of `demoSetup.ts` (in prose or in code), or a welcome to the demo vault outside code. The error names each note, the page and line, and the markers that leave the text out. A vault-only marker with no end marker fails too.
 - **A property decides whether a note is a try-me note outright**, and can also leave a note out of the site, for a note the site cannot carry, such as one that links to a misspelled website on purpose:
 

@@ -79,6 +79,14 @@ export interface GenerateDemoVaultDocsParams extends PlanDemoVaultRoutesOptions 
   readonly contentDocsDirectory: string;
 
   /**
+   * The base of the repository's edit URLs, ending in `/`, e.g. `https://github.com/<owner>/<repo>/edit/main/`. Each
+   * page's `Edit page` link is this base followed by {@link vaultRepositoryPath} and the note's path, so it opens the
+   * note the page was generated from. Left out, every page's link is turned off: the generated page file is gitignored,
+   * so the site-wide link to it would answer 404.
+   */
+  readonly editLinkBaseUrl?: string | undefined;
+
+  /**
    * The site's public folder, `<docs>/public`.
    */
   readonly publicDirectory: string;
@@ -87,6 +95,13 @@ export interface GenerateDemoVaultDocsParams extends PlanDemoVaultRoutesOptions 
    * The demo vault's folder.
    */
   readonly vaultDirectory: string;
+
+  /**
+   * The demo vault's folder relative to the repository root, with `/` separators, which the edit links name.
+   *
+   * @default 'demo-vault'
+   */
+  readonly vaultRepositoryPath?: string | undefined;
 }
 
 /**
@@ -155,6 +170,7 @@ const INDEX_ROUTE_SEGMENT = 'index';
 const DEFAULT_MATERIALS_DIRECTORY = 'vault';
 const DEFAULT_OPEN_VAULT_NOTE = 'README.md';
 const DEFAULT_START_NOTE = '00 Start.md';
+const DEFAULT_VAULT_REPOSITORY_PATH = 'demo-vault';
 const OPEN_VAULT_ROUTE_SEGMENT = 'demo-vault';
 const LEADING_NUMBER_REG_EXP = /^(?<Number>\d+)\s/;
 const OPEN_VAULT_SIDEBAR_ORDER = 9999;
@@ -213,7 +229,10 @@ export async function generateDemoVaultDocs(params: GenerateDemoVaultDocsParams)
 
   for (const [notePath, route] of routes) {
     const source = ensureNonNullable(sources.get(notePath));
-    const page = convertDemoVaultNote({ sidebarOrder: route.sidebarOrder, source }, {
+    const editUrl = params.editLinkBaseUrl === undefined
+      ? false
+      : getEditUrl(params.editLinkBaseUrl, params.vaultRepositoryPath ?? DEFAULT_VAULT_REPOSITORY_PATH, notePath);
+    const page = convertDemoVaultNote({ editUrl, sidebarOrder: route.sidebarOrder, source }, {
       codeBlockLanguages: params.codeBlockLanguages,
       notePath,
       openVaultRoute: notePath === openVaultNote || openVaultRoute === null ? null : toRelativeUrl(route.route, openVaultRoute),
@@ -346,6 +365,12 @@ export function toRelativeUrl(fromRoute: string, toUrl: string): string {
   const rest = targetSegments.slice(common).join('/');
   const prefix = up === 0 ? './' : '../'.repeat(up);
   return `${prefix}${rest}${isFolder && rest !== '' ? '/' : ''}`;
+}
+
+function getEditUrl(editLinkBaseUrl: string, vaultRepositoryPath: string, notePath: string): string {
+  const base = editLinkBaseUrl.endsWith('/') ? editLinkBaseUrl : `${editLinkBaseUrl}/`;
+  const segments = [...toPosixPath(vaultRepositoryPath).split('/'), ...notePath.split('/')].filter((segment) => segment !== '' && segment !== '.');
+  return `${base}${segments.map((segment) => encodeURIComponent(segment)).join('/')}`;
 }
 
 function isNotePath(path: string): boolean {

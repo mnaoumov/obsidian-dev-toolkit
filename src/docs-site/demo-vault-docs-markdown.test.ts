@@ -60,6 +60,13 @@ describe('convertDemoVaultNote', () => {
     expect(page.markdown).toBe('---\ntitle: Backlink cache\nsidebar:\n  order: 1\n---\n\nBody text.\n');
   });
 
+  it('should write the edit link given for the page, a URL or false', () => {
+    const linked = convertDemoVaultNote({ editUrl: 'https://example.com/edit/Note.md', sidebarOrder: null, source: '# Note\n\nBody.\n' }, makeContext());
+    expect(linked.markdown).toBe('---\ntitle: Note\neditUrl: https://example.com/edit/Note.md\n---\n\nBody.\n');
+    const unlinked = convertDemoVaultNote({ editUrl: false, sidebarOrder: null, source: '# Note\n' }, makeContext());
+    expect(unlinked.markdown).toContain('editUrl: false\n');
+  });
+
   it('should take the title from the file name when the note has no heading outside code', () => {
     const page = convertDemoVaultNote({ sidebarOrder: null, source: '```md\n# Not a title\n```\n' }, makeContext({ notePath: 'Topics/03 Canvas map.md' }));
     expect(page.title).toBe('Canvas map');
