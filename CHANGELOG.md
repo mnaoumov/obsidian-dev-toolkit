@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 16.0.0
+
+This release has 1 new feature.
+
+### New
+
+- **docs-site:** leave vault-only text out of the plugin docs site
+
 ## 15.5.0
 
 This release has 2 new features and 1 fix. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
