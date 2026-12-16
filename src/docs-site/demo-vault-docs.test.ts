@@ -81,17 +81,50 @@ describe('generateDemoVaultDocs', () => {
 
     expect([...result.routes.keys()]).toEqual(['00 Start.md', '01 Feature.md', 'Files/scan 1.pdf', 'README.md', 'Topics/Central topic.md'].filter((path) => path.endsWith('.md')));
     expect(result.attachmentPaths).toEqual(['Files/scan 1.pdf', 'chart.png']);
-    expect(readOutput('index.md')).toBe('---\ntitle: Start here\n---\n\nOpen [Feature](./guides/feature/).\n');
+    expect(readOutput('index.md')).toBe('---\ntitle: Start here\neditUrl: false\n---\n\nOpen [Feature](./guides/feature/).\n');
     const feature = readOutput('guides/feature.md');
     expect(feature).toContain('sidebar:\n  order: 1');
     expect(feature).toContain('[open the demo vault](../demo-vault/)');
     expect(feature).toContain('[Central topic](../../vault/topics/central-topic/) ![](/obsidian-sample/vault-files/chart.png) Hidden Typo');
-    expect(readOutput('guides/demo-vault.md')).toBe('---\ntitle: Sample demo vault\nsidebar:\n  order: 9999\n---\n\nHow to open it.\n');
+    expect(readOutput('guides/demo-vault.md')).toBe('---\ntitle: Sample demo vault\nsidebar:\n  order: 9999\neditUrl: false\n---\n\nHow to open it.\n');
     expect(readOutput('vault/topics/central-topic.md')).toContain('[start](../../../) and [the scan](../../../vault-files/Files/scan%201.pdf)');
     expect(existsSync(join(folder, 'content', 'vault', 'topics', 'hidden.md'))).toBe(false);
     expect(existsSync(join(folder, 'content', 'guides', 'stale.md'))).toBe(false);
     expect(existsSync(join(folder, 'content', 'keep.md'))).toBe(true);
     expect(readFileSync(join(folder, 'public', 'vault-files', 'Files', 'scan 1.pdf'), 'utf-8')).toBe('pdf');
+  });
+
+  it('should point each page\'s edit link at the note it was generated from', async () => {
+    writeVaultFile('00 Start.md', '# Start\n');
+    writeVaultFile('Topics/Central topic #1.md', 'Text.\n');
+
+    await generateDemoVaultDocs({
+      basePath: BASE_PATH,
+      contentDocsDirectory: join(folder, 'content'),
+      editLinkBaseUrl: 'https://github.com/mnaoumov/obsidian-sample/edit/main/',
+      publicDirectory: join(folder, 'public'),
+      vaultDirectory: join(folder, 'vault')
+    });
+
+    expect(readOutput('index.md')).toContain('editUrl: https://github.com/mnaoumov/obsidian-sample/edit/main/demo-vault/00%20Start.md\n');
+    expect(readOutput('vault/topics/central-topic-1.md')).toContain(
+      'editUrl: https://github.com/mnaoumov/obsidian-sample/edit/main/demo-vault/Topics/Central%20topic%20%231.md\n'
+    );
+  });
+
+  it('should join an edit link base without a trailing slash and a vault folder given as ./folder/', async () => {
+    writeVaultFile('00 Start.md', '# Start\n');
+
+    await generateDemoVaultDocs({
+      basePath: BASE_PATH,
+      contentDocsDirectory: join(folder, 'content'),
+      editLinkBaseUrl: 'https://github.com/mnaoumov/obsidian-sample/edit/main',
+      publicDirectory: join(folder, 'public'),
+      vaultDirectory: join(folder, 'vault'),
+      vaultRepositoryPath: './docs/vault/'
+    });
+
+    expect(readOutput('index.md')).toContain('editUrl: https://github.com/mnaoumov/obsidian-sample/edit/main/docs/vault/00%20Start.md\n');
   });
 
   it('should show the try-me aside without a link when the vault has no open-vault note', async () => {
@@ -138,8 +171,8 @@ describe('generateDemoVaultDocs', () => {
       vaultDirectory: join(FIXTURES_DIRECTORY, 'failing')
     })).rejects.toThrow(dedent`
       The docs site would publish text that works only inside the demo vault:
-        00 Start.md (index.md:5) a welcome to the demo vault: Welcome to the Sample demo vault. Open [Feature](./guides/feature/) and press its first button.
-        01 Feature.md (guides/feature.md:16) a demoSetup.ts call: To put the notes back, run \`await require('/demoSetup.ts').resetDemo(app)\` in the console.
+        00 Start.md (index.md:6) a welcome to the demo vault: Welcome to the Sample demo vault. Open [Feature](./guides/feature/) and press its first button.
+        01 Feature.md (guides/feature.md:17) a demoSetup.ts call: To put the notes back, run \`await require('/demoSetup.ts').resetDemo(app)\` in the console.
       Leave it out of the site by putting %% docs-site: vault-only %% on the line before it and %% docs-site: end %% on the line after it in the note. A Try it section and a code-button that calls demoSetup.ts are left out by themselves.
     `);
   });

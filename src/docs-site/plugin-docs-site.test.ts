@@ -65,7 +65,10 @@ describe('plugin docs site', () => {
     const result = await generatePluginDocsSiteContent(makeConfig({ startNote: 'Home.md', vaultDirectory: 'vault' }));
     expect([...result.routes.keys()]).toEqual(['Home.md']);
     expect(readFileSync(join(folder, 'docs', 'src', 'generated-sidebar.json'), 'utf-8')).toBe('[]\n');
-    expect(readFileSync(join(folder, 'docs', 'src', 'content', 'docs', 'index.md'), 'utf-8')).toContain('title: Home');
+    const index = readFileSync(join(folder, 'docs', 'src', 'content', 'docs', 'index.md'), 'utf-8');
+    expect(index).toContain('title: Home');
+    // The generated page is gitignored, so its edit link opens the vault note instead.
+    expect(index).toContain('editUrl: https://github.com/mnaoumov/obsidian-sample/edit/main/vault/Home.md');
   });
 
   it('should build the site and check its links, leaving the homepage alone by default', async () => {

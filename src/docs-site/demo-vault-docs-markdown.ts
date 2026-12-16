@@ -37,6 +37,13 @@ export type CodeBlockLanguages = Readonly<Record<string, string>>;
  */
 export interface ConvertDemoVaultNoteOptions {
   /**
+   * The page's `Edit page` link: the URL of the note it was generated from, or `false` for none. Left out, the page
+   * takes the site-wide link, which names the generated page file; that file is never in the repository, so a plugin
+   * site always sets it.
+   */
+  readonly editUrl?: false | string | undefined;
+
+  /**
    * The page's position in its sidebar group, or `null` to leave it to Starlight.
    */
   readonly sidebarOrder: null | number;
@@ -389,6 +396,10 @@ export function convertDemoVaultNote(options: ConvertDemoVaultNoteOptions, conte
   const frontmatter: Record<string, unknown> = { title };
   if (options.sidebarOrder !== null) {
     frontmatter['sidebar'] = { order: options.sidebarOrder };
+  }
+
+  if (options.editUrl !== undefined) {
+    frontmatter['editUrl'] = options.editUrl;
   }
 
   return {

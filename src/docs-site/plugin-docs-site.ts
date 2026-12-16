@@ -126,15 +126,19 @@ export async function generatePluginDocsSiteContent(config: PluginDocsSiteConfig
   const sidebarFile = toPosixPath(resolved.apiDocSettings.sidebarFile);
   await mkdir(dirname(sidebarFile), { recursive: true });
   await writeFile(sidebarFile, '[]\n');
+  const vaultDirectory = config.vaultDirectory ?? 'demo-vault';
   return generateDemoVaultDocs({
     basePath: resolved.basePath,
     codeBlockLanguages: config.codeBlockLanguages,
     contentDocsDirectory: resolved.contentDocsDirectory,
+    // Each page's `Edit page` link opens the note it was generated from: the generated page file is gitignored.
+    editLinkBaseUrl: resolved.editLinkBaseUrl,
     guidesDirectory: resolved.guidesDirectory,
     openVaultNote: config.openVaultNote,
     publicDirectory: resolved.publicDirectory,
     startNote: config.startNote,
-    vaultDirectory: join(toPosixPath(resolved.rootDirectory), config.vaultDirectory ?? 'demo-vault')
+    vaultDirectory: join(toPosixPath(resolved.rootDirectory), vaultDirectory),
+    vaultRepositoryPath: vaultDirectory
   });
 }
 
