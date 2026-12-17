@@ -1,7 +1,6 @@
-import process from 'node:process';
-
 import { format } from '@mnaoumov/obsidian-dev-toolkit/formatters/dprint';
 import { wrapCliTask } from '@mnaoumov/typescript-dev-toolkit/cli-utils';
+import process from 'node:process';
 
 const [, , ...paths] = process.argv;
 

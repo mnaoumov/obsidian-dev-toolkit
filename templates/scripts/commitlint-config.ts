@@ -1,3 +1,1 @@
-import { commitlintConfig } from '@mnaoumov/typescript-dev-toolkit/commitlint-config';
-
-export const config = commitlintConfig;
+export { commitlintConfig as config } from '@mnaoumov/typescript-dev-toolkit/commitlint-config';
