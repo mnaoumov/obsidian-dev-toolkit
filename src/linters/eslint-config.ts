@@ -305,6 +305,19 @@ function getManifestConfigs(): Linter.Config[] {
         'obsidian-dev-toolkit/manifest-name': 'error',
         'obsidianmd/validate-manifest': 'error'
       }
+    },
+    {
+      // A plugin's `package.json` carries no `description`: `manifest.json` holds its one description. The rule
+      // checks that the file sits beside a `manifest.json` and a `src/main.ts`, so a published package is left alone.
+      files: [ObsidianPluginRepoPaths.PackageJson],
+      language: 'json/json',
+      plugins: {
+        'json': jsonPlugin,
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/plugin-package-json-description': 'error'
+      }
     }
   ]);
 }

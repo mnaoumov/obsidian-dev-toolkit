@@ -37,6 +37,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'pages-deploy-own-job',
       'plugin-name-as-code',
       'plugin-name-as-code-in-ui',
+      'plugin-package-json-description',
       'prefer-active-window',
       'prefer-component-ex',
       'prefer-core-command-replacement-component',

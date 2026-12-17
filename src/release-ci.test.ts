@@ -11,6 +11,7 @@ import {
   vi
 } from 'vitest';
 
+import { syncGitHubRepoDescription } from './github-repo-description.ts';
 import {
   releaseOnCi,
   ReleaseOnCiExitCode
@@ -18,17 +19,20 @@ import {
 
 vi.mock('@mnaoumov/typescript-dev-toolkit/exec', () => ({ exec: vi.fn() }));
 vi.mock('@mnaoumov/typescript-dev-toolkit/released-issues', () => ({ closeReleasedIssues: vi.fn() }));
+vi.mock('./github-repo-description.ts', () => ({ syncGitHubRepoDescription: vi.fn() }));
 vi.mock('@mnaoumov/typescript-lib/async', () => ({ sleep: vi.fn(() => noopAsync()) }));
 
 // `exec` is overloaded and `vi.mocked` types its last overload, the detailed one; the module calls the string one.
 const execMock = vi.mocked(castTo<(command: string[], options: object) => Promise<string>>(exec));
 const closeMock = vi.mocked(closeReleasedIssues);
+const syncMock = vi.mocked(syncGitHubRepoDescription);
 
 const RUN_URL = 'https://github.com/o/r/actions/runs/12';
 
 interface FakeGitHub {
   readonly dispatchError?: Error;
   readonly fetchError?: Error;
+  readonly manifest?: Error | string;
   readonly runLists: (Error | number[])[];
   readonly runViews: (Error | object)[];
   readonly tagLists: (Error | string[])[];
@@ -40,6 +44,10 @@ function fakeGitHub(fake: FakeGitHub): string[][] {
     calls.push(command);
     const key = command.slice(0, 3).join(' ');
     let result: Error | string;
+    if (command[1] === 'show') {
+      result = fake.manifest ?? '{ "description": "Renames notes." }';
+      return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
+    }
     switch (key) {
       case 'gh run list': {
         const ids = next(fake.runLists);
@@ -104,6 +112,7 @@ describe('releaseOnCi', () => {
     execMock.mockReset();
     closeMock.mockReset();
     closeMock.mockResolvedValue([]);
+    syncMock.mockReset();
   });
 
   it('should dispatch, follow the new run, and close the issues of the new tag', async () => {
@@ -126,6 +135,8 @@ describe('releaseOnCi', () => {
     expect(calls).toContainEqual(['git', 'fetch', 'origin', 'refs/tags/1.1.0:refs/tags/1.1.0']);
     expect(calls.find((call) => call[2] === 'list')).toContain('--branch');
     expect(closeMock).toHaveBeenCalledWith({ newVersion: '1.1.0' });
+    expect(calls).toContainEqual(['git', 'show', '1.1.0:manifest.json']);
+    expect(syncMock).toHaveBeenCalledWith({ description: 'Renames notes.', log });
     expect(lines).toEqual([
       'Started release.yml with bump=minor.',
       `Following ${RUN_URL}`,
@@ -159,6 +170,24 @@ describe('releaseOnCi', () => {
 
     expect(result.exitCode).toBe(ReleaseOnCiExitCode.Published);
     expect(lines).toContain('Released 2.0.0, but the issues it carries were not closed: no network');
+  });
+
+  it('should warn and still report a published release when the tag\'s manifest.json cannot be read', async () => {
+    fakeGitHub({ manifest: new Error('bad object'), runLists: [[], [5]], runViews: [view('completed', 'success', [])], tagLists: [[], ['2.0.0']] });
+
+    const result = await releaseOnCi({ bump: 'major', log });
+
+    expect(result.exitCode).toBe(ReleaseOnCiExitCode.Published);
+    expect(lines).toContain('Released 2.0.0, but its manifest.json could not be read, so the GitHub description was not checked: bad object');
+    expect(syncMock).not.toHaveBeenCalled();
+  });
+
+  it('should not touch the GitHub description when the manifest has none', async () => {
+    fakeGitHub({ manifest: '{}', runLists: [[], [5]], runViews: [view('completed', 'success', [])], tagLists: [[], ['2.0.0']] });
+
+    await releaseOnCi({ bump: 'major', log });
+
+    expect(syncMock).not.toHaveBeenCalled();
   });
 
   it('should run a dry run without reading tags or closing issues', async () => {

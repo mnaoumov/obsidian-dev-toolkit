@@ -30,6 +30,10 @@ import {
   pluginNameAsCodeRule
 } from './markdownlint-rules/plugin-name-as-code.ts';
 import {
+  PLUGIN_README_DESCRIPTION_RULE_NAME,
+  pluginReadmeDescriptionRule
+} from './markdownlint-rules/plugin-readme-description.ts';
+import {
   PLUGIN_README_SHAPE_RULE_NAME,
   pluginReadmeShapeRule
 } from './markdownlint-rules/plugin-readme-shape.ts';
@@ -60,6 +64,9 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     // `{ excludedFiles: [...] }`; `AGENTS.md`, `CHANGELOG.md` and `CLAUDE.md` are skipped already.
     [NO_USER_FACING_FRONTMATTER_RULE_NAME]: true,
     [PLUGIN_NAME_AS_CODE_RULE_NAME]: true,
+    // Checks only a plugin's repository-root README.md: its one-line description under the H1 must equal
+    // `manifest.json` `description` once Markdown markup is read as plain text.
+    [PLUGIN_README_DESCRIPTION_RULE_NAME]: true,
     // Checks only a plugin's repository-root README.md, and its skeleton only once it has a `## Quick start` section. A
     // plugin exempt from the Documentation list's debugging entry overrides this key with
     // `{ requiresDebuggingEntry: false }`.
@@ -73,6 +80,7 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     mobileScreenshotStatusBarRule,
     noUserFacingFrontmatterRule,
     pluginNameAsCodeRule,
+    pluginReadmeDescriptionRule,
     pluginReadmeShapeRule,
     toolNameAsCodeRule
   ]

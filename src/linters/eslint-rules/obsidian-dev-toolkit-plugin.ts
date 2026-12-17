@@ -25,6 +25,7 @@ import { noVaultWalkBeforeMetadataCacheReady } from './no-vault-walk-before-meta
 import { pagesDeployOwnJob } from './pages-deploy-own-job.ts';
 import { pluginNameAsCodeInUi } from './plugin-name-as-code-in-ui.ts';
 import { pluginNameAsCode } from './plugin-name-as-code.ts';
+import { pluginPackageJsonDescription } from './plugin-package-json-description.ts';
 import { preferActiveWindow } from './prefer-active-window.ts';
 import { preferComponentEx } from './prefer-component-ex.ts';
 import { preferCoreCommandReplacementComponent } from './prefer-core-command-replacement-component.ts';
@@ -65,6 +66,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'pages-deploy-own-job': pagesDeployOwnJob,
     'plugin-name-as-code': pluginNameAsCode,
     'plugin-name-as-code-in-ui': pluginNameAsCodeInUi,
+    'plugin-package-json-description': pluginPackageJsonDescription,
     'prefer-active-window': preferActiveWindow,
     'prefer-component-ex': preferComponentEx,
     'prefer-core-command-replacement-component': preferCoreCommandReplacementComponent,

@@ -38,6 +38,10 @@ const { mockUpdateVersionGeneric } = vi.hoisted(() => ({
   mockUpdateVersionGeneric: vi.fn<(versionUpdateType?: string, options?: GenericUpdateVersionOptions) => Promise<void>>()
 }));
 
+vi.mock('./github-repo-description.ts', () => ({
+  syncGitHubRepoDescription: vi.fn()
+}));
+
 vi.mock('@mnaoumov/typescript-dev-toolkit/root', () => ({
   resolvePathFromRootSafe: (params: ResolvePathFromRootSafeParams): string => join(state.rootFolder, params.path)
 }));

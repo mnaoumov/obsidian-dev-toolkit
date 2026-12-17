@@ -197,7 +197,7 @@ The tag and the branch are pushed with `GITHUB_TOKEN`, so a branch protection ru
 npm run release:ci patch
 ```
 
-It needs `gh` signed in with access to the repository, and `origin` pointing at it. It lists the workflow's dispatch runs, runs `gh workflow run release.yml -f bump=<bump>`, and follows the first run that was not listed before, so it never takes an older run for its own, printing each job's state as it changes. On green it takes the one tag that appeared on `origin` during the run, fetches it, and posts `Fixed in` / `Implemented in <release URL>` on each issue the release closes, with your own `gh` login. A failure to close an issue is printed and does not fail the command, because the release is already public.
+It needs `gh` signed in with access to the repository, and `origin` pointing at it. It lists the workflow's dispatch runs, runs `gh workflow run release.yml -f bump=<bump>`, and follows the first run that was not listed before, so it never takes an older run for its own, printing each job's state as it changes. On green it takes the one tag that appeared on `origin` during the run, fetches it, and posts `Fixed in` / `Implemented in <release URL>` on each issue the release closes, with your own `gh` login. It then reads `manifest.json` at the new tag and sets the repository description on `GitHub` to its `description` with `gh repo edit --description`, unless it already says that, because editing the description needs admin rights no workflow token has. A failure to close an issue or to set the description is printed and does not fail the command, because the release is already public.
 
 | Flag | Meaning |
 | --- | --- |

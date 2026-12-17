@@ -25,6 +25,8 @@ export const config: MarkdownlintCli2ConfigSchema = {
     ...(obsidianMarkdownlintCli2Config.ignores ?? []),
     // The fixtures of the `no-user-facing-frontmatter` test: the failing one fails on purpose.
     'test-fixtures/no-user-facing-frontmatter/*.md',
+    // The plugin roots of the `plugin-readme-description` test: each README is test input, not a document.
+    'test-fixtures/plugin-readme-description/*/README.md',
     // The demo vaults of the docs-site generator test: Obsidian notes whose markers and wording are the test input.
     'test-fixtures/demo-vault-docs/*/*.md',
     // The plain request a Claude Code eval sends to the model, not a document: a heading would change the request.

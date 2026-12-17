@@ -199,6 +199,16 @@ A plugin with no docs site at `https://mnaoumov.dev/<repo name>/`, such as a tem
 
 A deprecated plugin whose README only points to its successor sets `requiresSkeleton: false` instead, which leaves the skeleton unchecked and still checks its demo films.
 
+## One plugin description
+
+A plugin has one description, `manifest.json` `description`, which the community directory and Obsidian's plugin browser show. Three checks of the shared configs keep every other copy from drifting away from it:
+
+1. The `markdownlint` rule `plugin-readme-description` reads the README's one-line description, the first prose line under the H1 and its badge line, and reports it when it does not say what the manifest says. The two are compared as plain text: code spans and emphasis are unwrapped, `[text](url)` reads as `text` and whitespace is collapsed, so the README may mark plugin and tool names as code and link them. A README with no such line is reported at its first line. It checks only a plugin's repository-root `README.md`, and nothing it reports is fixable.
+2. The `ESLint` rule `obsidian-dev-toolkit/plugin-package-json-description` reports a `description` in a plugin's `package.json`: a plugin is never published to `npm`, so no page shows that copy and it can only go stale. Remove it. A published package (no `manifest.json` and `src/main.ts` beside its `package.json`) keeps its `description`, which is its `npm` description, and its README lead is free prose.
+3. `obsidian-dev-toolkit/manifest-description` reports a vague phrase in the manifest's `description`: `a lot of things`, `allows to`, `various`, `useful` and `experience.`, matched case-insensitively. Write a concrete sentence that says what the plugin does.
+
+The `GitHub` repository description is the fourth copy, and no push touches it, so the release sets it: `npm run release` once the release is published, and `release:ci` once the release run is green, both from the released `manifest.json` (see [Version Management](/obsidian-dev-toolkit/guides/cli-commands/#version-management) and [Release on CI](/obsidian-dev-toolkit/guides/ci-and-release/#release-on-ci)).
+
 ## Mobile screenshots without the live status bar
 
 The shared config also enables `mobile-screenshot-status-bar`. Through a plugin's repository-root `README.md`, it checks every committed `images/screenshots/screenshot-mobile-*.png`, whether or not the README shows it, and reports a frame whose top 48 px still hold the live Android status bar: the clock at the left, the radio and battery icons at the right. Such a frame changes on every re-capture, so it can never be reproduced. Run the device frame through `paintOutStatusBar` from `obsidian-integration-testing` before captioning it, and capture it again. A finding lands on the line naming the frame, or on line 1 when the README does not name it. Nothing it reports is fixable.
