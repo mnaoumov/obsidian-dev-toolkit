@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 16.2.0
+
+This release has 1 new feature. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- **workflows:** start the Pages workflow after a CI release
+
 ## 16.1.0
 
 This release has 1 new feature and 1 fix.
