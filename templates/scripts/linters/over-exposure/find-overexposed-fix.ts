@@ -9,10 +9,11 @@ import {
 import process from 'node:process';
 import { parseArgs } from 'node:util';
 
-const [, , ...args] = process.argv;
+const [, , ...$arguments] = process.argv;
 
 const { values } = parseArgs({
-  args,
+  // eslint-disable-next-line unicorn/name-replacements -- `args` is a `node:util` `parseArgs` option name.
+  args: $arguments,
   options: {
     force: { type: 'boolean' }
   }

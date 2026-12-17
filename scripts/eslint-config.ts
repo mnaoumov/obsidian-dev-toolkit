@@ -28,7 +28,8 @@ function getIgnoreConfigs(): Linter.Config[] {
     globalIgnores([
       join(RepoPaths.AnyPath, RepoPaths.IndexTs),
       join(RepoPaths.AnyPath, RepoPaths.AnyDts),
-      join(RepoPaths.Templates, RepoPaths.AnyPath)
+      // The `.mjs` templates re-export a `scripts/*-config.ts` template and sit outside `tsconfig.templates.json`.
+      join(RepoPaths.Templates, RepoPaths.AnyPath, '*.mjs')
     ])
   ]);
 }
@@ -190,6 +191,26 @@ function getObsidianLintConfigs(): Linter.Config[] {
   ]);
 }
 
+/*
+ * The templates are what a new plugin copies, and it then lints them with this very configuration, so they are
+ * linted here too: a template that failed its own config (`process.argv.slice(2)` against `no-magic-numbers`) used to
+ * surface only in a generated plugin. They import this package by its published specifier, so they are type-checked
+ * through `tsconfig.templates.json`, onto the built `dist/lib` declarations, as `build:validate-templates` checks them.
+ */
+function getTemplateConfigs(): Linter.Config[] {
+  return defineConfig([
+    {
+      files: [join(RepoPaths.Templates, RepoPaths.AnyPath, RepoPaths.AnyTs)],
+      languageOptions: {
+        parserOptions: {
+          project: './tsconfig.templates.json',
+          projectService: false
+        }
+      }
+    }
+  ]);
+}
+
 function getTsdocsConfigs(context: EslintConfigContext): Linter.Config[] {
   return defineConfig([
     {
@@ -208,12 +229,21 @@ export const configs: Linter.Config[] = defineEslintConfigs({
       ...getIgnoreConfigs(),
       ...getTsdocsConfigs(context),
       ...getJsdocsConfigs(context),
-      ...getObsidianLintConfigs()
+      ...getObsidianLintConfigs(),
+      ...getTemplateConfigs()
     ]);
   },
 
   editContext(context) {
     // This package is tooling: it runs in Node, never in a browser or the Obsidian runtime, like a project's own scripts.
-    context.scriptFiles.push(join(RepoPaths.Src, RepoPaths.AnyPath, RepoPaths.AnyTs));
+    // A template lands in a plugin's `scripts/` or root, where the shared config lints it as a script.
+    context.scriptFiles.push(
+      join(RepoPaths.Src, RepoPaths.AnyPath, RepoPaths.AnyTs),
+      join(RepoPaths.Templates, RepoPaths.AnyPath, RepoPaths.AnyTs)
+    );
+    context.rootConfigFiles.push(
+      join(RepoPaths.Templates, RepoPaths.CommitlintConfigTs),
+      join(RepoPaths.Templates, RepoPaths.VitestConfigTs)
+    );
   }
 });
