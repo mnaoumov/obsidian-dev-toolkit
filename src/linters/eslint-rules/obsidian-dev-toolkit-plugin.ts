@@ -22,6 +22,7 @@ import { noSplitSentenceLocaleKeys } from './no-split-sentence-locale-keys.ts';
 import { noUntrustedInputEvents } from './no-untrusted-input-events.ts';
 import { noUserFacingFrontmatter } from './no-user-facing-frontmatter.ts';
 import { noVaultWalkBeforeMetadataCacheReady } from './no-vault-walk-before-metadata-cache-ready.ts';
+import { pagesDeployOwnJob } from './pages-deploy-own-job.ts';
 import { pluginNameAsCodeInUi } from './plugin-name-as-code-in-ui.ts';
 import { pluginNameAsCode } from './plugin-name-as-code.ts';
 import { preferActiveWindow } from './prefer-active-window.ts';
@@ -61,6 +62,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'no-untrusted-input-events': noUntrustedInputEvents,
     'no-user-facing-frontmatter': noUserFacingFrontmatter,
     'no-vault-walk-before-metadata-cache-ready': noVaultWalkBeforeMetadataCacheReady,
+    'pages-deploy-own-job': pagesDeployOwnJob,
     'plugin-name-as-code': pluginNameAsCode,
     'plugin-name-as-code-in-ui': pluginNameAsCodeInUi,
     'prefer-active-window': preferActiveWindow,

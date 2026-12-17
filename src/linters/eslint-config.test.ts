@@ -4,6 +4,7 @@
  * Checks of the Obsidian layer's rule settings in the resolved `ESLint` configuration.
  */
 
+import dedent from 'dedent';
 import { ESLint } from 'eslint';
 import {
   describe,
@@ -58,6 +59,25 @@ describe('defineEslintConfigs', () => {
     const config: unknown = await eslint.calculateConfigForFile(filePath);
     expect(config).not.toHaveProperty(['rules', 'obsidian-dev-toolkit/no-bare-vault-set-config']);
   }, CONFIG_TIMEOUT_IN_MILLISECONDS);
+
+  it.each(['.github/workflows/build-pages.yml', '.github/workflows/build-pages.yaml'])(
+    'reports deploy-pages in the upload job of %s, and nothing else, through the whole config',
+    async (filePath) => {
+      const eslint = new ESLint({ overrideConfig: defineEslintConfigs(), overrideConfigFile: true });
+      const workflow = dedent`
+        jobs:
+          build:
+            steps:
+              - uses: actions/upload-pages-artifact@v5
+              - uses: actions/deploy-pages@v5\n
+      `;
+      const [result] = await eslint.lintText(workflow, { filePath });
+      expect(result?.messages.map(({ line, ruleId, severity }) => ({ line, ruleId, severity }))).toEqual([
+        { line: 5, ruleId: 'obsidian-dev-toolkit/pages-deploy-own-job', severity: 2 }
+      ]);
+    },
+    CONFIG_TIMEOUT_IN_MILLISECONDS
+  );
 
   it('reports an axios import and allows a moment type import, through the core rule', async () => {
     const eslint = new ESLint({
