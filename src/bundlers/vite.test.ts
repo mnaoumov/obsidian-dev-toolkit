@@ -100,7 +100,11 @@ describe('vite', () => {
     expect(build.sourcemap).toBe(false);
     expect(build.assetsInlineLimit).toBe(Number.MAX_SAFE_INTEGER);
     const output = build.rolldownOptions?.output;
-    expect(output).toEqual({ codeSplitting: false, postBanner: expect.stringContaining('BY VITE') as unknown });
+    expect(output).toEqual({
+      codeSplitting: false,
+      minify: { codegen: true, compress: true, mangle: false },
+      postBanner: expect.stringContaining('BY VITE') as unknown
+    });
     expect((build.rolldownOptions?.external as ExternalFunction)('obsidian', undefined, false)).toBe(true);
   });
 
@@ -123,6 +127,14 @@ describe('vite', () => {
     expect(build.assetsInlineLimit).toBe(0);
     expect(build.rolldownOptions?.output).toEqual({});
     expect((build.rolldownOptions?.external as ExternalFunction)('my-external', undefined, false)).toBe(true);
+  });
+
+  it('leaves the minifier options alone when the consumer picked a minifier or set its options', () => {
+    expect(getViteConfigDefaults({ build: { minify: 'oxc' } }, PRODUCTION_CONTEXT).build?.rolldownOptions?.output).not.toHaveProperty('minify');
+    const minify = { mangle: true };
+    const config = getViteConfigDefaults({ build: { rolldownOptions: { output: { minify } } } }, PRODUCTION_CONTEXT);
+    expect(config.build?.minify).toBe(true);
+    expect(config.build?.rolldownOptions?.output).not.toHaveProperty('minify');
   });
 
   it('defaults a development build to not minified with an inline source map, and leaves an output array alone', () => {

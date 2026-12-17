@@ -134,6 +134,8 @@ interface UnpluginVueWebpackModule {
 }
 
 const PLUGIN_NAME = 'ObsidianPluginWebpackPlugin';
+// The `compress.passes` webpack itself gives `terser` when nobody configured it.
+const TERSER_COMPRESS_PASSES = 2;
 const MINI_CSS_EXTRACT_PLUGIN = 'mini-css-extract-plugin';
 
 /**
@@ -235,6 +237,22 @@ export class ObsidianPluginWebpackPlugin implements WebpackPluginInstance {
     });
   }
   /* v8 ignore stop */
+}
+
+/**
+ * Has webpack's built-in minimizer keep identifier names, as the esbuild builder does: Microsoft Defender scans a
+ * `main.js` with shortened names many times longer. `terser` then still compresses and strips whitespace.
+ *
+ * Only when the consumer configured no minimizer of their own and no JavaScript minimizer options; the options are the
+ * `compress` webpack itself defaults to, plus `mangle: false`.
+ *
+ * @param optimization - The normalized `optimization` options, changed in place.
+ */
+export function applyWebpackMinimizeDefaults(optimization: Partial<Pick<WebpackOptionsNormalized['optimization'], 'minimizeOptions' | 'minimizer'>>): void {
+  if (optimization.minimizer !== undefined || optimization.minimizeOptions?.javascript !== undefined) {
+    return;
+  }
+  optimization.minimizeOptions = { ...optimization.minimizeOptions, javascript: { compress: { passes: TERSER_COMPRESS_PASSES }, mangle: false } };
 }
 
 /**
@@ -382,6 +400,9 @@ function applyWebpackOptionDefaults(options: WebpackOptionsNormalized, params: A
   options.mode ??= isProductionBuild ? 'production' : 'development';
   options.target ??= ['node', runtimeFloor];
   options.devtool ??= !isProductionBuild && 'inline-source-map';
+  if (isProductionBuild) {
+    applyWebpackMinimizeDefaults(options.optimization);
+  }
 
   if (typeof options.entry === 'object' && Object.keys(options.entry).length === 1 && options.entry['main']?.import === undefined) {
     options.entry = { main: { import: [getObsidianPluginEntryPoint()] } };
