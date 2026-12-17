@@ -12,6 +12,7 @@
 
 import type {
   ConfigEnv,
+  MinifyOptions,
   Plugin,
   PluginOption,
   UserConfig
@@ -102,6 +103,11 @@ interface ObsidianPluginViteState {
 }
 
 /**
+ * What `oxc` minifies a production `main.js` with: whitespace and syntax, never identifier names.
+ */
+const KEEP_NAMES_OXC_MINIFY_OPTIONS: MinifyOptions = { codegen: true, compress: true, mangle: false };
+
+/**
  * Decides the build mode of a vite build from the consumer's config: development for a watch build or for
  * `--mode development`, production otherwise.
  *
@@ -146,6 +152,10 @@ export function getViteConfigDefaults(userConfig: UserConfig, buildContext: Obsi
         external: combineExternal(rolldownOptions.external),
         ...(output !== undefined && {
           output: {
+            // Whitespace and syntax only: identifiers keep their names, as in the esbuild builder, since Microsoft Defender
+            // scans a `main.js` with shortened names many times longer. Only when the consumer picked no minifier and
+            // set no options of its own: vite hands an object here to `oxc` as it is, in place of its own `true`.
+            ...(isKeepNamesMinifyNeeded(build.minify, output.minify, buildContext.isProductionBuild) && { minify: KEEP_NAMES_OXC_MINIFY_OPTIONS }),
             // `postBanner` rather than `banner`: it is added after minification, which strips an ordinary comment.
             ...(output.banner === undefined && output.postBanner === undefined && { postBanner: getObsidianPluginBanner('vite') }),
             // An Obsidian plugin is one file: the manifest names `main.js` and nothing loads a second chunk.
@@ -198,7 +208,8 @@ export function getViteFeatureConfig(params: GetViteFeatureConfigParams): UserCo
  *
  * - `build.lib` builds `src/main.ts` as one CommonJS `main.js`, with its CSS in `styles.css`.
  * - `build.outDir` is `dist/build` (`dist/dev` in development).
- * - `build.minify` is on in production only, and `build.sourcemap` is inline in development only.
+ * - `build.minify` is on in production only, with `oxc` keeping identifier names, and `build.sourcemap` is inline in
+ *   development only.
  * - Every asset is inlined, because an Obsidian release ships `main.js` and `styles.css` and nothing else.
  * - Dynamic imports are inlined into `main.js`, and the generated-file banner heads it.
  *
@@ -282,4 +293,8 @@ export function obsidianPluginVite(options: ObsidianPluginViteOptions = {}): Plu
   } as Plugin;
   return [plugin, { ...featurePlugin, apply: 'build' } as Plugin, createUnpluginVuePlugin({ bundler: 'vite', features: options }) as Promise<null | Plugin>];
   /* v8 ignore stop */
+}
+
+function isKeepNamesMinifyNeeded(userMinify: unknown, userOutputMinify: unknown, isProductionBuild: boolean): boolean {
+  return userMinify === undefined && userOutputMinify === undefined && isProductionBuild;
 }

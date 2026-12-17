@@ -7,6 +7,7 @@ import {
 
 import { BuildMode } from './obsidian-plugin-build.ts';
 import {
+  applyWebpackMinimizeDefaults,
   getWebpackBuildMode,
   getWebpackFeatureRules,
   obsidianPluginWebpackExternals,
@@ -102,5 +103,25 @@ describe('webpack', () => {
     expect(callback).toHaveBeenCalledTimes(2);
     expect(callback).toHaveBeenNthCalledWith(1);
     expect(callback).toHaveBeenNthCalledWith(2);
+  });
+
+  it('keeps identifier names in terser when nothing about the JavaScript minimizer was configured', () => {
+    const optimization: Parameters<typeof applyWebpackMinimizeDefaults>[0] = { minimizeOptions: { css: false } };
+    applyWebpackMinimizeDefaults(optimization);
+    expect(optimization.minimizeOptions).toEqual({ css: false, javascript: { compress: { passes: 2 }, mangle: false } });
+
+    const unset: Parameters<typeof applyWebpackMinimizeDefaults>[0] = {};
+    applyWebpackMinimizeDefaults(unset);
+    expect(unset.minimizeOptions).toEqual({ javascript: { compress: { passes: 2 }, mangle: false } });
+  });
+
+  it.each([
+    [{ minimizer: [] }],
+    [{ minimizeOptions: { javascript: false as const } }],
+    [{ minimizeOptions: { javascript: { mangle: true } } }]
+  ])('leaves the JavaScript minimizer of %o alone', (optimization: Parameters<typeof applyWebpackMinimizeDefaults>[0]) => {
+    const before = structuredClone(optimization);
+    applyWebpackMinimizeDefaults(optimization);
+    expect(optimization).toEqual(before);
   });
 });

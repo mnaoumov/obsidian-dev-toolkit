@@ -12,7 +12,7 @@ Every adapter does the same things:
 - puts every CSS file the bundler emits into one `styles.css`;
 - empties the output folder before the first write and copies `manifest.json` beside the bundle;
 - heads `main.js` with the generated-file banner, after minification so the minifier does not strip it;
-- in a production build, keeps the lines of `main.js` [within a line limit](#line-limit), so the community directory's release scanner does not report it as packed;
+- in a production build, minifies `main.js` [without shortening identifier names](#identifier-names), and keeps its lines [within a line limit](#line-limit), so the community directory's release scanner does not report it as packed;
 - in a development build, writes an inline source map, deploys every rebuild into the vault named by `OBSIDIAN_CONFIG_FOLDER`, and [reloads it there](#reloading-a-development-build): by default by adding the `.hotreload` marker and enabling [Hot Reload] and the plugin, as the [development build](/obsidian-dev-toolkit/guides/cli-commands/#build-development-version) does.
 
 Each adapter fills in only what your own configuration leaves unset, so anything you configure wins. TypeScript stays your choice of the bundler's own plugin or loader. A UI framework, the stylesheet pipeline and `WebAssembly` are [build features](#build-features), one set of options every adapter takes the same way.
@@ -26,6 +26,30 @@ This is a configurable policy, not a guarantee inferred from `minAppVersion`: de
 A syntax target cannot supply missing built-ins. Lint catches newer runtime features such as iterator helpers, `Set.union`, `Array.fromAsync` and `Promise.withResolvers`. Obsidian's `Array.findLastIndex` polyfill remains under `obsidianmd/no-unsupported-api`, which checks its `@since` version; `Array.findLast` and typed-array methods retain their runtime checks.
 
 The `esbuild` builder derives its `target` from this floor, and `vite` derives `build.target`, preserving explicit consumer targets. The `webpack` adapter applies the floor to generated runtime syntax through `target: ['node', runtimeFloor]`; configure the TypeScript or `Babel` loader's target as well. With rollup, configure your TypeScript plugin's `compilerOptions.target` from the same value. With parcel, configure the target's `engines` in `customizeParcelOptions` for your supported browsers; the ECMAScript edition alone does not determine a browser version. No adapter installs runtime polyfills.
+
+## Identifier names
+
+A production build minifies whitespace and syntax but keeps every identifier's name. Microsoft Defender's real-time scan on Windows takes many times longer over a `main.js` whose names were shortened, and Obsidian opens two copies of it at startup: measured on a Windows 11 machine with one plugin, about 1000 ms of scanning per copy fully minified against about 70 ms with names kept, for a file 26% larger.
+
+Each adapter gets there its own way, and each only when your configuration says nothing about the minifier:
+
+- `esbuild` sets `minifyWhitespace` and `minifySyntax`, never `minifyIdentifiers`;
+- `vite` hands `oxc` `{ codegen: true, compress: true, mangle: false }` as `build.rolldownOptions.output.minify`, unless you set `build.minify` or that option yourself;
+- `webpack` sets `optimization.minimizeOptions.javascript` to `terser`'s default `compress` plus `mangle: false`, unless you set `optimization.minimizer` or `optimization.minimizeOptions.javascript`;
+- parcel minifies with its own `@parcel/optimizer-swc`, run with `mangle: false` in place of the JavaScript optimizers `@parcel/config-default` and your `.parcelrc` name; a `.terserrc` in the project is still read, and its `mangle` wins;
+- rollup minifies nothing by itself, so pass `mangle: false` (or your minifier's equivalent) to your minifier plugin, such as `@rollup/plugin-terser`.
+
+How much larger `main.js` gets depends on how much of it is library code that ships unminified. Measured on the toolkit's feature fixtures, in bytes:
+
+| Fixture | `vite` before | `vite` after | `webpack` before | `webpack` after | parcel before | parcel after |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Preact` | 11 311 | 11 449 | 11 870 | 12 688 | 11 588 | 16 536 |
+| `Solid` | 10 115 | 16 772 | 11 601 | 19 135 | 10 119 | 22 081 |
+| `Svelte` | 32 092 | 62 479 | 48 022 | 92 722 | 32 511 | 86 634 |
+| `Vue` | 63 508 | 121 624 | 65 549 | 123 094 | 92 702 | 207 976 |
+| `React` | 218 944 | 473 178 | 221 084 | 469 761 | 225 637 | 606 450 |
+
+`React` 19 ships its production build unminified, so its names make up most of the growth. To shorten names anyway, configure the minifier yourself: `build.minify: true` with `vite`, `optimization.minimizeOptions.javascript` with `webpack`, `{ "mangle": true }` in a `.terserrc` with parcel.
 
 ## Line limit
 
@@ -85,7 +109,7 @@ export default defineConfig({
 });
 ```
 
-`vite build` is the production build and `vite build --watch` the development one; `--mode development` also makes a development build, and `obsidianPluginVite({ mode })` decides it outright. The plugin turns the build into a library build of `src/main.ts` (unless you set `build.lib`), sets `build.outDir`, puts every asset inline (`build.assetsInlineLimit`), minifies only in production, and turns off `build.emptyOutDir` because it empties the folder itself. It needs `vite` 8, which builds with rolldown.
+`vite build` is the production build and `vite build --watch` the development one; `--mode development` also makes a development build, and `obsidianPluginVite({ mode })` decides it outright. The plugin turns the build into a library build of `src/main.ts` (unless you set `build.lib`), sets `build.outDir`, puts every asset inline (`build.assetsInlineLimit`), minifies only in production and [keeps identifier names](#identifier-names), and turns off `build.emptyOutDir` because it empties the folder itself. It needs `vite` 8, which builds with rolldown.
 
 ## rollup
 
@@ -160,7 +184,7 @@ import { wrapCliTask } from '@mnaoumov/typescript-dev-toolkit/cli-utils';
 await wrapCliTask(() => dev());
 ```
 
-The same `build()` and `dev()` the `esbuild` builder has, running parcel through its JavaScript API: `build:compile` first when the project has it, since parcel strips types without checking them. `Parcel` takes no `external` list and no output file name, so the build writes a `.parcelrc` of its own into `.parcel-cache/obsidian-dev-toolkit/`, with a resolver that leaves Obsidian's modules external, a namer for `styles.css`, a transformer that keeps dynamic imports inside `main.js`, one that puts each helper parcel injects (such as `_ts_decorate` for a TypeScript decorator) before the code that calls it, since parcel 2.16 otherwise emits it at the end of the bundle, and an optimizer that adds the banner and lets parcel's runtime reach the `require` Obsidian passes in. The resolver resolves every other module the way parcel's default resolver does, but with the browser's export conditions and never `node`, so a package that lists its Node build first (`Vue` does) still hands over its browser build, which is smaller and loads on mobile. The build is scope-hoisted, so it is tree-shaken, and a production build wraps the bundle in a function before minifying it, so the minifier can rename its top-level bindings. That configuration extends your own `.parcelrc` when the project has one, so every transformer you configured still applies, and `@parcel/config-default` otherwise. `customizeParcelOptions` edits the options handed to parcel before the build runs.
+The same `build()` and `dev()` the `esbuild` builder has, running parcel through its JavaScript API: `build:compile` first when the project has it, since parcel strips types without checking them. `Parcel` takes no `external` list and no output file name, so the build writes a `.parcelrc` of its own into `.parcel-cache/obsidian-dev-toolkit/`, with a resolver that leaves Obsidian's modules external, a namer for `styles.css`, a transformer that keeps dynamic imports inside `main.js`, one that puts each helper parcel injects (such as `_ts_decorate` for a TypeScript decorator) before the code that calls it, since parcel 2.16 otherwise emits it at the end of the bundle, and an optimizer that adds the banner and lets parcel's runtime reach the `require` Obsidian passes in. The resolver resolves every other module the way parcel's default resolver does, but with the browser's export conditions and never `node`, so a package that lists its Node build first (`Vue` does) still hands over its browser build, which is smaller and loads on mobile. The build is scope-hoisted, so it is tree-shaken, and a production build wraps the bundle in a function before minifying it, so the minifier can drop the top-level bindings nothing uses, then minifies it [keeping identifier names](#identifier-names). That configuration extends your own `.parcelrc` when the project has one, so every transformer you configured still applies, and `@parcel/config-default` otherwise. `customizeParcelOptions` edits the options handed to parcel before the build runs.
 
 A dependency that exposes its modules only through the `exports` field needs parcel's package exports switched on, in `package.json`:
 

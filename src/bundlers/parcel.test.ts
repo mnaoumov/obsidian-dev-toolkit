@@ -72,7 +72,7 @@ describe('parcel', () => {
     expect(JSON.parse(files['.parcelrc'] ?? '')).toEqual({
       extends: '@parcel/config-default',
       namers: ['./obsidian-plugin-namer.cjs', '...'],
-      optimizers: { '*.js': ['./obsidian-plugin-pre-minify.cjs', '...', './obsidian-plugin-optimizer.cjs'] },
+      optimizers: { '*.js': ['./obsidian-plugin-pre-minify.cjs', './obsidian-plugin-minify.cjs', './obsidian-plugin-optimizer.cjs'] },
       resolvers: ['./obsidian-plugin-resolver.cjs', '...'],
       transformers: { '*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}': ['./obsidian-plugin-inline-imports.cjs', '...', './obsidian-plugin-helper-imports.cjs'] }
     });
@@ -89,6 +89,8 @@ describe('parcel', () => {
     expect(files['obsidian-plugin-resolver.cjs']).toContain('isNode: () => false');
     expect(files['obsidian-plugin-pre-minify.cjs']).toContain(String.raw`'(() => {\n'`);
     expect(files['obsidian-plugin-pre-minify.cjs']).toContain(String.raw`"require(\"./styles.css\");\n"`);
+    expect(files['obsidian-plugin-minify.cjs']).toContain('mangle: false');
+    expect(files['obsidian-plugin-minify.cjs']).toContain('.terserrc');
     expect(files['obsidian-plugin-namer.cjs']).toContain('styles.css');
     expect(files['obsidian-plugin-optimizer.cjs']).toContain('module.require = require');
     expect(files['obsidian-plugin-inline-imports.cjs']).toContain(String.raw`/\bimport\(`);
