@@ -34,6 +34,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'no-untrusted-input-events',
       'no-user-facing-frontmatter',
       'no-vault-walk-before-metadata-cache-ready',
+      'pages-deploy-own-job',
       'plugin-name-as-code',
       'plugin-name-as-code-in-ui',
       'prefer-active-window',

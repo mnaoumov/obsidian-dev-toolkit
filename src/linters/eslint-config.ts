@@ -83,6 +83,9 @@ const DEMO_VAULT_SETUP_FILES = ['demoSetup.ts', 'startup.ts'].map((fileName) => 
  */
 const SPLIT_SENTENCE_LOCALE_FILES = '**/i18n/locales/**/*.{cjs,cts,js,mjs,mts,ts}';
 
+// The repository's own GitHub Actions workflows; a reusable workflow lives in the same folder.
+const GITHUB_WORKFLOW_FILES = '.github/workflows/*.{yaml,yml}';
+
 /**
  * Build ESLint configurations.
  *
@@ -126,6 +129,7 @@ export function defineEslintConfigs(options: DefineEslintConfigsOptions = {}): L
     ...getIntegrationTestConfigs(context),
     ...getManifestConfigs(),
     ...getLicenseConfigs(),
+    ...getGitHubWorkflowConfigs(),
     ...getDemoVaultSetupConfigs(),
     ...customConfigs,
     ...getDemoVaultSetupUnignoreConfigs()
@@ -179,6 +183,28 @@ function getDemoVaultSetupUnignoreConfigs(): Linter.Config[] {
     )
   );
 }
+/*
+ * A GitHub workflow is YAML, which no language of the shared config parses, so it goes through
+ * `obsidianmd/plain-text` as `LICENSE` does, and the rule parses the text itself. This is the one place a workflow
+ * check runs in CI: `npm run lint` is part of the gate, while `check-plugin` is not. ESLint walks `.github/` by
+ * default; only `node_modules` and `.git` are ignored unless a project says otherwise.
+ */
+function getGitHubWorkflowConfigs(): Linter.Config[] {
+  return defineConfig([
+    {
+      files: [GITHUB_WORKFLOW_FILES],
+      language: 'obsidianmd/plain-text',
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin,
+        obsidianmd
+      },
+      rules: {
+        'obsidian-dev-toolkit/pages-deploy-own-job': 'error'
+      }
+    }
+  ]);
+}
+
 function getIntegrationTestConfigs(context: EslintConfigContext): Linter.Config[] {
   return defineConfig([
     {
