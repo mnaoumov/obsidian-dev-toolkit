@@ -14,6 +14,8 @@
  * - **A period, not `!` or `?`.** A description with no ending punctuation at all is upstream's to report.
  * - **The self-reference upstream's pattern misses**: a description opening with `Plugin` (`Plugin for renaming
  *   notes.`), or `this is a plugin` with nothing after it. A phrase upstream already reports is skipped here.
+ * - **No vague phrase** (`VAGUE_DESCRIPTION_PHRASES` in `../plugin-description.ts`: `a lot of things`, `allows to`,
+ *   `various`, `useful`, `experience.`), each reported by name: the description says what the plugin does.
  *
  * Runs on the `@eslint/json` `json/json` language; see `manifest-helpers.ts` for why the AST is Momoa
  * rather than ESTree.
@@ -21,6 +23,7 @@
 
 import type { Rule } from 'eslint';
 
+import { findVagueDescriptionPhrases } from '../plugin-description.ts';
 import {
   findManifestMember,
   getManifestObject,
@@ -42,6 +45,11 @@ export const MESSAGE_ID_NOT_CAPITALIZED = 'descriptionNotCapitalized';
  * Message ID reported when the description refers to itself in a way upstream does not catch.
  */
 export const MESSAGE_ID_SELF_REFERENCE = 'descriptionSelfReference';
+
+/**
+ * Message ID reported when the description contains a phrase of `VAGUE_DESCRIPTION_PHRASES`.
+ */
+export const MESSAGE_ID_VAGUE_PHRASE = 'descriptionVaguePhrase';
 
 /**
  * The self-reference pattern of `obsidianmd/validate-manifest` 0.6.0 (`DESCRIPTION_SELF_REFERENCE`), which the
@@ -99,6 +107,14 @@ export const manifestDescription: Rule.RuleModule = {
           });
         }
 
+        for (const phrase of findVagueDescriptionPhrases(description)) {
+          context.report({
+            data: { phrase },
+            messageId: MESSAGE_ID_VAGUE_PHRASE,
+            node: reportNode
+          });
+        }
+
         if (/[!?]$/.test(description.trim())) {
           context.report({
             messageId: MESSAGE_ID_MISSING_PERIOD,
@@ -115,7 +131,8 @@ export const manifestDescription: Rule.RuleModule = {
     messages: {
       [MESSAGE_ID_MISSING_PERIOD]: 'The `description` must end with a period, not `!` or `?`.',
       [MESSAGE_ID_NOT_CAPITALIZED]: 'The `description` must start with a capital letter.',
-      [MESSAGE_ID_SELF_REFERENCE]: 'The `description` must not refer to itself, e.g. `Plugin for ...`. Describe what it does instead.'
+      [MESSAGE_ID_SELF_REFERENCE]: 'The `description` must not refer to itself, e.g. `Plugin for ...`. Describe what it does instead.',
+      [MESSAGE_ID_VAGUE_PHRASE]: 'The `description` contains the vague phrase "{{phrase}}". Write a concrete sentence that says what the plugin does.'
     },
     schema: [],
     type: 'problem'

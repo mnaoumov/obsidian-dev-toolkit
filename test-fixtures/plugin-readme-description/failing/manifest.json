@@ -1,0 +1,9 @@
+{
+  "id": "sample",
+  "name": "Sample",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.7",
+  "description": "Renames attachments with Custom Attachment Location rules when a note moves.",
+  "author": "mnaoumov",
+  "isDesktopOnly": false
+}

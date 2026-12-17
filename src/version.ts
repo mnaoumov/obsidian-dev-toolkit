@@ -15,6 +15,9 @@
  * is created and verified with every asset, and only then does the default branch receive the commit that carries the
  * new stable `manifest.json`. Obsidian reads a plugin's version from that branch and downloads the assets of the
  * release whose tag equals it, so the branch must never name a release that is not public yet.
+ *
+ * Once the release is published, the `GitHub` repository description is set from `manifest.json` `description`
+ * (`github-repo-description.ts`), so a reworded plugin cannot leave it behind; a failure there is a warning.
  */
 
 import type {
@@ -50,6 +53,7 @@ import {
 import type { ValidatePluginReleaseOptions } from './plugin-release-checks.ts';
 
 import { archivePluginDemoVault } from './demo-vault.ts';
+import { syncGitHubRepoDescription } from './github-repo-description.ts';
 import { ObsidianPluginRepoPaths } from './obsidian-plugin-repo-paths.ts';
 import { analyzePluginApiVersion } from './plugin-api-version-check.ts';
 import {
@@ -76,6 +80,11 @@ export interface DesktopReleasesJson {
  * Type representing the manifest file format for Obsidian plugins.
  */
 export interface Manifest {
+  /**
+   * What the plugin does: the description the community directory shows.
+   */
+  readonly description?: string;
+
   /**
    * A minimum Obsidian version required for the plugin.
    */
@@ -147,6 +156,14 @@ export interface UpdateVersionOptions extends GenericUpdateVersionOptions {
    * @default `true`
    */
   readonly shouldRunReleaseChecks?: boolean;
+
+  /**
+   * Whether to set the `GitHub` repository description from `manifest.json` `description` once the release is
+   * published. Skipped by a dry run and by `shouldRelease: false`, and a failure is only a warning.
+   *
+   * @default `true`
+   */
+  readonly shouldSyncGitHubDescription?: boolean;
 }
 
 /**
@@ -184,6 +201,7 @@ export async function copyUpdatedManifest(manifestFile: string = ObsidianPluginR
  * - `--api-version` — analyze unguarded API uses and stop the release when the minimum is below their floor.
  * - `--no-demo-vault` — skip archiving the plugin's demo vault (`demo-vault/`) as a release artifact.
  * - `--no-release-checks` — skip the community directory's manifest, tag and asset checks.
+ * - `--no-github-description` — do not set the `GitHub` repository description from `manifest.json` after publishing.
  *
  * @param $arguments - The command-line arguments to parse (typically `process.argv.slice(2)`).
  * @returns The {@link ParsedVersionArguments} containing the version update type and the options.
@@ -198,6 +216,7 @@ export function parseVersionArguments($arguments: string[]): ParsedVersionArgume
       'api-version': { type: 'boolean' },
       'min-app-version': { type: 'string' },
       'no-demo-vault': { type: 'boolean' },
+      'no-github-description': { type: 'boolean' },
       'no-release-checks': { type: 'boolean' }
     }
   });
@@ -208,7 +227,8 @@ export function parseVersionArguments($arguments: string[]): ParsedVersionArgume
       minAppVersion: values['min-app-version'],
       shouldArchiveDemoVault: !(values['no-demo-vault'] ?? false),
       shouldCheckApiVersion: values['api-version'] ?? false,
-      shouldRunReleaseChecks: !(values['no-release-checks'] ?? false)
+      shouldRunReleaseChecks: !(values['no-release-checks'] ?? false),
+      shouldSyncGitHubDescription: !(values['no-github-description'] ?? false)
     },
     versionUpdateType: positionals[0]
   };
@@ -230,6 +250,7 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
     shouldCheckApiVersion = false,
     shouldPublishBeforePush = true,
     shouldRunReleaseChecks = true,
+    shouldSyncGitHubDescription = true,
     ...genericOptions
   } = options;
 
@@ -237,11 +258,14 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
     await assertPluginReleaseChecksPass('before the release', { shouldCheckAssets: false, shouldCheckVersion: false });
   }
 
+  // Read from the released manifest when the release is prepared, so the description set on GitHub is the one released.
+  // Typed through a cast, because the assignment happens in a callback, which control-flow narrowing does not see.
+  let releasedDescription = null as null | string;
   await updateVersionGeneric(versionUpdateType, {
     ...genericOptions,
     getReleaseAssetPaths: getPluginReleaseAssetPaths,
     async prepareGitHubRelease(newVersion: string): Promise<void> {
-      await assertReleasedManifestMatchesTag(newVersion);
+      releasedDescription = await assertReleasedManifestMatchesTag(newVersion);
       await prepareGitHubRelease?.(newVersion);
       if (shouldArchiveDemoVault) {
         await archivePluginDemoVault();
@@ -260,6 +284,10 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
       }
     }
   });
+
+  if (shouldSyncGitHubDescription && releasedDescription !== null && (genericOptions.shouldRelease ?? true) && !(genericOptions.shouldDryRun ?? false)) {
+    await syncGitHubRepoDescription({ description: releasedDescription });
+  }
 }
 
 /**
@@ -290,21 +318,25 @@ async function assertPluginReleaseChecksPass(stage: string, options: ValidatePlu
  * asset in `dist/build`. Runs before the tag is pushed, so a mismatch leaves the remote untouched.
  *
  * @param newVersion - The version being released, which is also the tag.
- * @returns A {@link Promise} that resolves when both manifests carry the version.
+ * @returns A {@link Promise} that resolves, once both manifests carry the version, to the repository manifest's
+ * `description`, or `null` when it has none.
  */
-async function assertReleasedManifestMatchesTag(newVersion: string): Promise<void> {
+async function assertReleasedManifestMatchesTag(newVersion: string): Promise<null | string> {
   const isPreReleaseVersion = isPreRelease(newVersion);
   const manifestPaths = [
     isPreReleaseVersion ? ObsidianPluginRepoPaths.ManifestBetaJson : ObsidianPluginRepoPaths.ManifestJson,
     join(ObsidianPluginRepoPaths.DistBuild, ObsidianPluginRepoPaths.ManifestJson)
   ];
   const releaseKind = isPreReleaseVersion ? 'a pre-release' : 'a stable';
+  let description: null | string = null;
   for (const path of manifestPaths) {
     const manifest = await readJson<Manifest>(resolvePathFromRootSafe({ path }));
     if (manifest.version !== newVersion) {
       throw new Error(`Refusing to release ${newVersion}: ${path} carries version ${manifest.version}, and ${releaseKind} manifest must equal the release tag.`);
     }
+    description ??= typeof manifest.description === 'string' ? manifest.description : null;
   }
+  return description;
 }
 
 /**

@@ -3,10 +3,11 @@
  *
  * Cuts a plugin release on CI from a developer's machine: starts the plugin's `release.yml` workflow in bump mode
  * (see the `bump` input of `obsidian-plugin-release.yml`), follows the run it started to the end, and on green closes
- * the issues the new release carries.
+ * the issues the new release carries and sets the `GitHub` repository description from the tag's `manifest.json`.
  *
  * The workflow does not close issues itself, because that would put an `issues: write` token beside the plugin's
- * installed dependencies, so this half runs here, with the developer's own `gh` login.
+ * installed dependencies, so this half runs here, with the developer's own `gh` login. The description needs admin
+ * rights no workflow token has, so it is set here too.
  *
  * The run is found by its id, not by time: the workflow's dispatch runs are listed before the dispatch, and the first
  * run that was not in that list is the one this call started. So a clock that differs from `GitHub`'s does not matter.
@@ -17,6 +18,8 @@ import { exec } from '@mnaoumov/typescript-dev-toolkit/exec';
 import { closeReleasedIssues } from '@mnaoumov/typescript-dev-toolkit/released-issues';
 import { sleep } from '@mnaoumov/typescript-lib/async';
 import process from 'node:process';
+
+import { syncGitHubRepoDescription } from './github-repo-description.ts';
 
 /**
  * The exit codes of {@link releaseOnCi}.
@@ -123,6 +126,10 @@ export interface ReleaseOnCiResult {
    * The new release tag, once it was told.
    */
   readonly tag?: string;
+}
+
+interface ManifestShape {
+  readonly description?: unknown;
 }
 
 interface ReleaseOnCiContext {
@@ -272,6 +279,7 @@ async function finish(context: ReleaseOnCiContext, run: RunView, tagsBefore: rea
   }
 
   await closeIssues(context, tag);
+  await syncDescription(context, tag);
   return { exitCode: ReleaseOnCiExitCode.Published, failedJobs: [], message: `Released ${tag}. ${run.url}`, runUrl: run.url, tag };
 }
 
@@ -352,6 +360,19 @@ async function step<T>(failureMessage: string, function_: () => Promise<T>, runU
     return await function_();
   } catch (error) {
     throw unreadable(`${failureMessage}: ${errorMessage(error)}`, runUrl);
+  }
+}
+
+async function syncDescription(context: ReleaseOnCiContext, tag: string): Promise<void> {
+  let manifest: null | Partial<ManifestShape>;
+  try {
+    manifest = JSON.parse(await exec(['git', 'show', `${tag}:manifest.json`], EXEC_OPTIONS)) as null | Partial<ManifestShape>;
+  } catch (error) {
+    context.log(`Released ${tag}, but its manifest.json could not be read, so the GitHub description was not checked: ${errorMessage(error)}`);
+    return;
+  }
+  if (typeof manifest?.description === 'string') {
+    await syncGitHubRepoDescription({ description: manifest.description, log: context.log });
   }
 }
 

@@ -32,6 +32,7 @@ const {
   mockReadJson,
   mockResolvePathFromRootSafe,
   mockRm,
+  mockSyncGitHubRepoDescription,
   mockUpdateVersionGeneric,
   mockValidatePluginRelease
 } = vi.hoisted(() => ({
@@ -44,6 +45,7 @@ const {
   mockReadJson: vi.fn<(path: string) => Promise<unknown>>(),
   mockResolvePathFromRootSafe: vi.fn<(params: ResolvePathFromRootSafeParams) => string>(),
   mockRm: vi.fn(),
+  mockSyncGitHubRepoDescription: vi.fn(),
   // eslint-disable-next-line unicorn/prefer-options-parameter -- Mirrors the generic `updateVersion`, whose positional signature every consumer calls.
   mockUpdateVersionGeneric: vi.fn<(versionUpdateType?: string, options?: GenericUpdateVersionOptions) => Promise<void>>(),
   mockValidatePluginRelease: vi.fn()
@@ -51,6 +53,10 @@ const {
 
 vi.mock('./plugin-api-version-check.ts', () => ({
   analyzePluginApiVersion: mockAnalyzePluginApiVersion
+}));
+
+vi.mock('./github-repo-description.ts', () => ({
+  syncGitHubRepoDescription: mockSyncGitHubRepoDescription
 }));
 
 vi.mock('./demo-vault.ts', () => ({
@@ -181,6 +187,7 @@ describe('parseVersionArguments', () => {
       shouldResume: false,
       shouldRunChecks: true,
       shouldRunReleaseChecks: true,
+      shouldSyncGitHubDescription: true,
       shouldVerifyCommit: true
     });
   });
@@ -198,7 +205,8 @@ describe('parseVersionArguments', () => {
       '--no-demo-vault',
       '--no-issue-closing',
       '--no-release',
-      '--no-release-checks'
+      '--no-release-checks',
+      '--no-github-description'
     ]);
     expect(versionUpdateType).toBe('patch');
     expect(options).toEqual({
@@ -216,6 +224,7 @@ describe('parseVersionArguments', () => {
       shouldResume: false,
       shouldRunChecks: false,
       shouldRunReleaseChecks: false,
+      shouldSyncGitHubDescription: false,
       shouldVerifyCommit: false
     });
   });
@@ -287,6 +296,30 @@ describe('updateVersion', () => {
         updateVersionInExtraFiles: expect.any(Function) as unknown
       })
     );
+  });
+
+  describe('the GitHub repository description', () => {
+    async function release(options?: Parameters<typeof updateVersion>[1]): Promise<void> {
+      mockUpdateVersionGeneric.mockImplementation(async (_type, genericOptions) => {
+        await genericOptions?.prepareGitHubRelease?.('1.0.1');
+      });
+      await updateVersion('patch', options);
+    }
+
+    it('should be set from the released manifest once the release is published', async () => {
+      mockReadJson.mockResolvedValue({ description: 'Renames notes.', minAppVersion: '1.0.0', version: '1.0.1' });
+      await release();
+      expect(mockSyncGitHubRepoDescription).toHaveBeenCalledWith({ description: 'Renames notes.' });
+    });
+
+    it('should be left alone with no manifest description, a dry run, no release, or when told to', async () => {
+      await release();
+      mockReadJson.mockResolvedValue({ description: 'Renames notes.', minAppVersion: '1.0.0', version: '1.0.1' });
+      await release({ shouldDryRun: true });
+      await release({ shouldRelease: false });
+      await release({ shouldSyncGitHubDescription: false });
+      expect(mockSyncGitHubRepoDescription).not.toHaveBeenCalled();
+    });
   });
 
   describe('the release assets', () => {

@@ -24,6 +24,7 @@ import { noUserFacingFrontmatter } from './no-user-facing-frontmatter.ts';
 import { noVaultWalkBeforeMetadataCacheReady } from './no-vault-walk-before-metadata-cache-ready.ts';
 import { pluginNameAsCodeInUi } from './plugin-name-as-code-in-ui.ts';
 import { pluginNameAsCode } from './plugin-name-as-code.ts';
+import { pluginPackageJsonDescription } from './plugin-package-json-description.ts';
 import { preferActiveWindow } from './prefer-active-window.ts';
 import { preferComponentEx } from './prefer-component-ex.ts';
 import { preferCoreCommandReplacementComponent } from './prefer-core-command-replacement-component.ts';
@@ -63,6 +64,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'no-vault-walk-before-metadata-cache-ready': noVaultWalkBeforeMetadataCacheReady,
     'plugin-name-as-code': pluginNameAsCode,
     'plugin-name-as-code-in-ui': pluginNameAsCodeInUi,
+    'plugin-package-json-description': pluginPackageJsonDescription,
     'prefer-active-window': preferActiveWindow,
     'prefer-component-ex': preferComponentEx,
     'prefer-core-command-replacement-component': preferCoreCommandReplacementComponent,
