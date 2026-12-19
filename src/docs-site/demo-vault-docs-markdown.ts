@@ -262,7 +262,9 @@ const HIGHLIGHT_REG_EXP = /[=]=(?=\S)(?<Text>.*?\S)==/g;
 const INLINE_COMMENT_REG_EXP = /%%.*?%%/g;
 const LEADING_NUMBER_REG_EXP = /^\d+\s+/;
 const LINK_REFERENCE_DEFINITION_REG_EXP = /^(?<Prefix> {0,3}\[(?:\\.|[^\]\\])+\]:[ \t]*)(?:<(?<AngleDestination>[^>]*)>|(?<Destination>\S+))(?<Title>(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*)$/;
-const MARKDOWN_LINK_REG_EXP = /(?<Bang>!?)\[(?<Text>(?:\\.|[^\]\\])*)\]\((?:<(?<AngleDestination>[^>]*)>|(?<Destination>[^\s()]*))(?<Title>\s+"[^"]*")?\)/g;
+// A link's text may hold code spans, whose `]` does not close the text. A backtick no later backtick closes is plain
+// text, and a code span that opens in the text and runs past its `]` makes it no link at all.
+const MARKDOWN_LINK_REG_EXP = /(?<Bang>!?)\[(?<Text>(?:\\.|`[^`]*`|`(?![^`]*`)|[^\]\\`])*)\]\((?:<(?<AngleDestination>[^>]*)>|(?<Destination>[^\s()]*))(?<Title>\s+"[^"]*")?\)/g;
 const MARKDOWN_LINK_AT_INDEX_REG_EXP = new RegExp(MARKDOWN_LINK_REG_EXP.source, 'y');
 const SCHEME_REG_EXP = /^[a-z][\d+.a-z-]*:/i;
 const MIN_DIRECTIVE_COLONS = 3;

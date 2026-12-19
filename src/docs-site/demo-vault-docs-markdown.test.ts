@@ -305,6 +305,16 @@ describe('convertMarkdownLines', () => {
     );
   });
 
+  it('should resolve a link whose text holds code spans among words, even one holding a closing bracket', () => {
+    expect(convertBody('See [the `Recipes` folder note](<./Topics/Central topic.md>), [`a` and `b`](scan.pdf) and [the `a]b` span](scan.pdf).')).toBe(
+      'See [the `Recipes` folder note](../topics/central-topic/), [`a` and `b`](../vault-files/scan.pdf) and [the `a]b` span](../vault-files/scan.pdf).'
+    );
+  });
+
+  it('should keep a code span that opens in a link text and runs past it as code', () => {
+    expect(convertBody('[x `a](scan.pdf)` and [unclosed ` tick](scan.pdf)')).toBe('[x `a](scan.pdf)` and [unclosed ` tick](../vault-files/scan.pdf)');
+  });
+
   it('should resolve the destination of a link reference definition and keep its label and title', () => {
     expect(convertBody(dedent`
       | [\`topic\`][topic] | [scan][] |
