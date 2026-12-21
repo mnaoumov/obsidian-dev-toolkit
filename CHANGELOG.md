@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 16.3.0
+
+This release has 5 new features, 2 fixes and 1 improvement. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- **linters:** read a settings definition desc, and a desc fragment as one description
+- **linters:** add `Advanced Export` to the plugin names, beside its former name
+- **version:** refuse a plugin release bundling `@mnaoumov/obsidian-lib` below 13.2.0
+- **linters:** hold a plugin's descriptions to manifest.json, and set `GitHub`'s on release
+- **linters:** fail a workflow that deploys Pages in its upload job
+
+### Fixed
+
+- **docs-site:** resolve a demo-vault link whose text holds code spans
+- **templates:** lint the templates with the shared config
+
+### Improved
+
+- **bundlers:** keep identifier names in `vite`, `webpack` and parcel production builds
+
 ## 16.2.0
 
 This release has 1 new feature. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
