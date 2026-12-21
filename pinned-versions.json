@@ -26,6 +26,13 @@
       "check": "npm view babel-preset-solid@latest peerDependencies.@babel/core",
       "expect": "^7.0.0"
     },
+    "dprint": {
+      "section": "devDependencies",
+      "why": "Holds dprint below 0.67.1, the release GHSA-fxr8-mv7q-6p94 (critical, 2026-12-21) reports malware in: its @dprint/darwin-x64 0.67.1 binary, which npm has since removed, so 0.67.1 no longer installs on macOS x64 and npm audit fails every tree that resolves it, with no patched version. dprint pins every platform binary at its own version, so the whole dprint package stays on 0.66.3, the release before. Exact so that the dependency update leaves it alone and this entry is what re-examines it; the same version @mnaoumov/typescript-dev-toolkit 15.3.1 depends on, which this repository's own dprint must equal, or a second copy is nested under the toolkit.",
+      "check": "npm view dprint version",
+      "expect": "0.67.1",
+      "manualCheck": "A newer dprint means: check that GHSA-fxr8-mv7q-6p94 and any later advisory leave it out (`npm view @dprint/darwin-x64@<version>` resolves and `npm audit` passes on it), then move this dependency to a caret on the version @mnaoumov/typescript-dev-toolkit takes, drop this entry, and re-run `npm run format:check`."
+    },
     "eslint-plugin-n": {
       "section": "overrides",
       "why": "Clears GHSA-g3hv-75wg-m249 on the minimatch 9 that eslint-plugin-n 17.10.3 nests: @microsoft/eslint-plugin-sdl 1.1.0, under eslint-plugin-obsidianmd 0.6.0, exact-pins eslint-plugin-n 17.10.3, while eslint-plugin-n 18 has no minimatch dependency. @mnaoumov/typescript-dev-toolkit already takes eslint-plugin-n 18, so the override only lifts the sdl copy onto the same major. Caret because it is an advisory floor.",
