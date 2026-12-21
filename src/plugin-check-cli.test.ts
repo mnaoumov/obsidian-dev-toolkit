@@ -13,11 +13,12 @@ import {
   runCheckPluginCli
 } from './plugin-check-cli.ts';
 
-const { mockAnalyzePluginApiVersion, mockRunScannerCheck, mockValidatePluginRelease, mockValidateProjectBuildScript, mockValidateProjectReleasePagesPermission, mockValidateProjectWorkflowPins } = vi.hoisted(() => ({
+const { mockAnalyzePluginApiVersion, mockRunScannerCheck, mockValidatePluginRelease, mockValidateProjectBuildScript, mockValidateProjectObsidianLibFloor, mockValidateProjectReleasePagesPermission, mockValidateProjectWorkflowPins } = vi.hoisted(() => ({
   mockAnalyzePluginApiVersion: vi.fn(),
   mockRunScannerCheck: vi.fn(),
   mockValidatePluginRelease: vi.fn(),
   mockValidateProjectBuildScript: vi.fn(),
+  mockValidateProjectObsidianLibFloor: vi.fn(),
   mockValidateProjectReleasePagesPermission: vi.fn(),
   mockValidateProjectWorkflowPins: vi.fn()
 }));
@@ -32,6 +33,8 @@ vi.mock('./plugin-scanner-check.ts', () => ({
 }));
 
 vi.mock('./plugin-api-version-check.ts', () => ({ analyzePluginApiVersion: mockAnalyzePluginApiVersion }));
+
+vi.mock('./obsidian-lib-floor.ts', () => ({ validateProjectObsidianLibFloor: mockValidateProjectObsidianLibFloor }));
 
 vi.mock('./workflow-pins.ts', () => ({ validateProjectWorkflowPins: mockValidateProjectWorkflowPins }));
 
@@ -94,6 +97,8 @@ describe('runCheckPluginCli', () => {
     mockRunScannerCheck.mockReset();
     mockValidateProjectWorkflowPins.mockReset();
     mockValidateProjectWorkflowPins.mockResolvedValue([]);
+    mockValidateProjectObsidianLibFloor.mockReset();
+    mockValidateProjectObsidianLibFloor.mockResolvedValue([]);
     mockValidateProjectBuildScript.mockReset();
     mockValidateProjectBuildScript.mockResolvedValue([]);
     mockValidateProjectReleasePagesPermission.mockReset();
@@ -125,6 +130,13 @@ describe('runCheckPluginCli', () => {
     mockValidateProjectWorkflowPins.mockResolvedValue([{ level: 'error', message: 'pin', ruleId: 'workflow-pin-version-mismatch' }]);
     expect(await runCheckPluginCli([])).toBe(1);
     expect(stdout.join('')).toBe('error: pin (workflow-pin-version-mismatch)\n');
+  });
+
+  it('should report and fail on an obsidian-lib floor finding', async () => {
+    mockValidatePluginRelease.mockResolvedValue([]);
+    mockValidateProjectObsidianLibFloor.mockResolvedValue([{ level: 'error', message: 'floor', ruleId: 'obsidian-lib-below-floor' }]);
+    expect(await runCheckPluginCli([])).toBe(1);
+    expect(stdout.join('')).toBe('error: floor (obsidian-lib-below-floor)\n');
   });
 
   it('should report a build script warning without failing', async () => {
