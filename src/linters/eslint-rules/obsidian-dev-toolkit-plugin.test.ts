@@ -19,6 +19,7 @@ describe('obsidianDevToolkitPlugin', () => {
     expect(Object.keys(obsidianDevToolkitPlugin.rules ?? {}).sort()).toEqual([
       'command-name-as-code-in-ui',
       'core-command-replacement-default-off',
+      'deprecated-plugin-notice-only',
       'manifest-description',
       'manifest-funding-url',
       'manifest-id',
