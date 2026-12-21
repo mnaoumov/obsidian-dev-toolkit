@@ -1,0 +1,9 @@
+{
+  "id": "sample",
+  "name": "Sample",
+  "version": "2.0.0",
+  "minAppVersion": "1.12.7",
+  "description": "Deprecated: use Sample Successor instead.",
+  "author": "mnaoumov",
+  "isDesktopOnly": false
+}

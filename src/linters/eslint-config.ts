@@ -634,6 +634,21 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A plugin whose `manifest.json` `description` starts with `Deprecated: ` keeps only the notice pointing at its
+       * successor, so a command, view, event or other feature it still registers is reported. The rule finds the
+       * plugin root itself and does nothing in a plugin that is not deprecated. Tests are exempt.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/deprecated-plugin-notice-only': 'error'
+      }
+    },
+    {
+      /*
        * A member read off the bare global `window` reads the MAIN window, never the popout the code may run for, so it
        * is pointed to `activeWindow`. A binding named `window` in the file, the timers, `open` and the listener methods
        * are left alone. Tests are exempt: they run outside a popout.
