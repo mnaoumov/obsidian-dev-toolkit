@@ -816,22 +816,26 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
 
   describe('Publish the release', () => {
     let ghLog = '';
+    let publishedFolder = '';
 
     async function publish(env: Record<string, string>, existingRelease: 'draft' | 'none' | 'published' = 'none'): Promise<PublishResult> {
       const release = await readWorkflow('obsidian-plugin-release.yml');
       const binFolder = join(folder, 'bin');
       await mkdir(binFolder, { recursive: true });
-      // Records every call; `gh release view` succeeds only for an existing release, printing whether it is a draft.
+      // Records every call; `gh release view` succeeds only for an existing release, printing whether it is a draft, and
+      // `gh release download` copies the published assets into its `--dir`.
       const view = existingRelease === 'none' ? 'exit 1' : `echo ${String(existingRelease === 'draft')}; exit 0`;
       await writeFile(
         join(binFolder, 'gh'),
-        `#!/usr/bin/env bash\necho "$*" >> "${toPosix(ghLog)}"\nif [ "$2" = view ]; then ${view}; fi\n`,
+        `#!/usr/bin/env bash\necho "$*" >> "${toPosix(ghLog)}"\nif [ "$2" = view ]; then ${view}; fi\n`
+          + `if [ "$2" = download ]; then cp -R "${toPosix(publishedFolder)}/." "$7"; fi\n`,
         { mode: 0o755 }
       );
       const result = runStep(getRun(release, 'Publish the release'), folder, {
         DRAFT: 'false',
         GITHUB_REPOSITORY: 'owner/plugin',
         PATH: `${binFolder}${delimiter}${process.env['PATH'] ?? ''}`,
+        RUNNER_TEMP: toPosix(join(folder, 'runner-temp')),
         TAG: '1.2.3',
         ...env
       });
@@ -842,7 +846,9 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
 
     beforeEach(async () => {
       ghLog = join(folder, 'gh.log');
+      publishedFolder = join(folder, 'published');
       await mkdir(join(folder, 'release', 'assets'), { recursive: true });
+      await mkdir(publishedFolder, { recursive: true });
       await writeFile(join(folder, 'release', 'assets', 'main.js'), 'main');
       await writeFile(join(folder, 'release', 'assets', 'manifest.json'), '{}');
     });
@@ -877,11 +883,38 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       expect(calls.at(-1)).toBe('release upload 1.2.3 release/assets/main.js release/assets/manifest.json --repo owner/plugin --clobber');
     });
 
-    it('should refuse to touch a published release', async () => {
+    it('should leave a release published with this build\'s assets as it is, and pass', async () => {
+      // The demo vault archive is stamped with the moment it was built, so only its presence is compared.
+      await writeFile(join(folder, 'release', 'assets', 'plugin-demo-vault.zip'), 'built on CI');
+      await writeFile(join(publishedFolder, 'main.js'), 'main');
+      await writeFile(join(publishedFolder, 'manifest.json'), '{}');
+      await writeFile(join(publishedFolder, 'plugin-demo-vault.zip'), 'built locally');
+      const { calls, result } = await publish({}, 'published');
+      expect(result.status, result.output).toBe(0);
+      expect(result.output).toContain('The release \'1.2.3\' is already published with this build\'s assets');
+      expect(calls).toEqual([
+        'release view 1.2.3 --repo owner/plugin --json isDraft --jq .isDraft',
+        `release download 1.2.3 --repo owner/plugin --dir ${toPosix(join(folder, 'runner-temp'))}/published-release`
+      ]);
+    });
+
+    it('should refuse a published release whose assets differ from or lack this build\'s', async () => {
+      await writeFile(join(publishedFolder, 'main.js'), 'another main');
       const { calls, result } = await publish({}, 'published');
       expect(result.status).toBe(1);
-      expect(result.output).toContain('::error::The release \'1.2.3\' is already published.');
-      expect(calls).toEqual(['release view 1.2.3 --repo owner/plugin --json isDraft --jq .isDraft']);
+      expect(result.output).toContain(
+        '::error::The release \'1.2.3\' is already published, and its assets are not this build\'s (missing: manifest.json; different: main.js).'
+      );
+      expect(calls).toHaveLength(2);
+    });
+
+    it('should refuse a published release missing the demo vault archive', async () => {
+      await writeFile(join(folder, 'release', 'assets', 'plugin-demo-vault.zip'), 'built on CI');
+      await writeFile(join(publishedFolder, 'main.js'), 'main');
+      await writeFile(join(publishedFolder, 'manifest.json'), '{}');
+      const { result } = await publish({}, 'published');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('(missing: plugin-demo-vault.zip; different: none)');
     });
   });
 

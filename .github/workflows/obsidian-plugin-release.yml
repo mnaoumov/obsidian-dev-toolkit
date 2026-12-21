@@ -18,6 +18,8 @@ name: Obsidian Plugin Release
 #
 # A tag with a `-` in it makes a pre-release. A release that is already published is never changed: its assets are what
 # users downloaded and what the attestations name, so release a new version instead. Only a draft's assets are replaced.
+# A release already published with this build's assets, as a local `npm run release` leaves it before this run starts,
+# passes: the run attests those assets and leaves the release as it is (a demo vault archive only has to be there).
 #
 # The default branch moves only after the release is published: Obsidian reads the version from `manifest.json` on the
 # default branch, so a branch pushed first names a release that does not exist yet. A tag-triggered run cannot move the
@@ -895,8 +897,29 @@ jobs:
           if [ -f release/notes.md ]; then notes=(--notes-file release/notes.md); else notes=(--generate-notes); fi
           if is_draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2> /dev/null)"; then
             if [ "$is_draft" != 'true' ]; then
-              echo "::error::The release '$TAG' is already published. Its assets are what users downloaded and what its attestations name, so they are never replaced: release a new version instead."
-              exit 1
+              # Published already, such as by the plugin's local release script, which publishes before this run starts. Its
+              # assets are never replaced; the run succeeds only when they are this build's. A demo vault archive
+              # stamps its entries with the moment it was built, so it only has to be there.
+              published="$RUNNER_TEMP/published-release"
+              rm -rf "$published"
+              mkdir -p "$published"
+              gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir "$published"
+              missing=()
+              different=()
+              for asset in "${assets[@]}"; do
+                name="${asset##*/}"
+                if [ ! -f "$published/$name" ]; then
+                  missing+=("$name")
+                elif [[ "$name" != *-demo-vault.zip ]] && ! cmp -s "$asset" "$published/$name"; then
+                  different+=("$name")
+                fi
+              done
+              if [ "${#missing[@]}" -gt 0 ] || [ "${#different[@]}" -gt 0 ]; then
+                echo "::error::The release '$TAG' is already published, and its assets are not this build's (missing: ${missing[*]:-none}; different: ${different[*]:-none}). Its assets are what users downloaded and what its attestations name, so they are never replaced: release a new version instead."
+                exit 1
+              fi
+              echo "The release '$TAG' is already published with this build's assets, so it is left as it is."
+              exit 0
             fi
             gh release upload "$TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else
