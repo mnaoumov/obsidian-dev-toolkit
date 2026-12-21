@@ -16,11 +16,15 @@
  *   called on anything;
  * - the `text` property of an options object passed to `createEl`, `createDiv` or `createSpan`;
  * - the `name` property of the command passed to `addCommand`;
+ * - the `desc` property of an object literal, which is how a settings definition (`settingEx`,
+ *   `getSettingsDefinitions()`) carries its description;
  * - any property value of a translation file under an `i18n/locales/` folder, where a plugin keeps its UI strings.
  *
  * A setting description keeps one "frontmatter" so that Obsidian's settings search finds the setting under either
- * word: the argument of `setDesc`, and a translation whose key holds `desc`, is allowed when the same text also says
- * "properties". Comments, identifiers and every other string (an API key such as `'frontmatter'`, a log message) are
+ * word: the argument of `setDesc`, a `desc` property value, and a translation whose key holds `desc`, is allowed when
+ * the same text also says "properties". A description built by `createFragment((f) => { ... })`, passed to `setDesc`
+ * or as a `desc` value, is one description: every text the callback writes through the calls above is read together,
+ * so a "frontmatter" in one `appendText` is allowed when another text of the same fragment says "properties". Comments, identifiers and every other string (an API key such as `'frontmatter'`, a log message) are
  * not read. No autofix: the sentence has to be rewritten around the new word.
  */
 
@@ -68,6 +72,16 @@ const LOCALE_FILE_REGEXP = /[\\/]i18n[\\/]locales[\\/]/u;
 const DESCRIPTION_KEY_REGEXP = /desc/iu;
 
 /**
+ * The object property that carries a settings definition's description.
+ */
+const DESCRIPTION_PROPERTY_NAME = 'desc';
+
+/**
+ * The global Obsidian provides for building a `DocumentFragment` from a callback.
+ */
+const CREATE_FRAGMENT_NAME = 'createFragment';
+
+/**
  * One piece of static text in an expression, with the node it was read from.
  */
 interface TextPiece {
@@ -83,33 +97,22 @@ export const noUserFacingFrontmatter: Rule.RuleModule = {
     const options = context.options[0] as FrontmatterWordRuleOptions | undefined;
     const allowedPhrases = options?.allowedPhrases ?? [];
     const isLocaleFile = LOCALE_FILE_REGEXP.test(context.filename);
+    const fragmentPropertiesWordCache = new WeakMap<Node, boolean>();
 
     return {
       CallExpression(node: CallExpression): void {
-        const calleeName = getCalleeName(node);
-        if (calleeName === null) {
+        const uiTexts = getUiTexts(node);
+        if (uiTexts.length === 0) {
           return;
         }
 
-        if (UI_TEXT_METHOD_NAMES.has(calleeName) && node.callee.type === 'MemberExpression') {
-          inspectArgument(node.arguments[0], calleeName === 'setDesc');
+        const fragment = findDescriptionFragment(node as Rule.Node);
+        if (fragment !== null && doesFragmentSayProperties(fragment)) {
           return;
         }
 
-        const propertyName = getTextPropertyName(calleeName);
-        if (propertyName === null) {
-          return;
-        }
-
-        for (const argument of node.arguments) {
-          if (argument.type !== 'ObjectExpression') {
-            continue;
-          }
-          for (const property of argument.properties) {
-            if (property.type === 'Property' && !property.computed && getKeyName(property.key) === propertyName) {
-              inspectExpression(property.value, false);
-            }
-          }
+        for (const uiText of uiTexts) {
+          inspectExpression(uiText.expression, uiText.isDescription);
         }
       },
       NewExpression(node: NewExpression): void {
@@ -118,14 +121,32 @@ export const noUserFacingFrontmatter: Rule.RuleModule = {
         }
       },
       Property(node: Property): void {
-        if (!isLocaleFile || node.value.type === 'ObjectExpression') {
+        const keyName = node.computed ? null : getKeyName(node.key);
+        if (!isLocaleFile) {
+          if (keyName === DESCRIPTION_PROPERTY_NAME) {
+            inspectExpression(node.value, true);
+          }
           return;
         }
 
-        const keyName = node.computed ? null : getKeyName(node.key);
+        if (node.value.type === 'ObjectExpression') {
+          return;
+        }
+
         inspectExpression(node.value, keyName !== null && DESCRIPTION_KEY_REGEXP.test(keyName));
       }
     };
+
+    function doesFragmentSayProperties(fragment: CallExpression): boolean {
+      let saysProperties = fragmentPropertiesWordCache.get(fragment);
+      if (saysProperties === undefined) {
+        const pieces: TextPiece[] = [];
+        collectFragmentTextPieces(fragment, pieces);
+        saysProperties = containsPropertiesWord(pieces.map((piece) => piece.text).join(' '));
+        fragmentPropertiesWordCache.set(fragment, saysProperties);
+      }
+      return saysProperties;
+    }
 
     function inspectArgument(argument: Expression | SpreadElement | undefined, isDescription: boolean): void {
       if (argument && argument.type !== 'SpreadElement') {
@@ -167,6 +188,39 @@ export const noUserFacingFrontmatter: Rule.RuleModule = {
 };
 
 /**
+ * One expression a call shows in UI.
+ */
+interface UiText {
+  readonly expression: Expression;
+  readonly isDescription: boolean;
+}
+
+/**
+ * Collects the static text pieces of every UI text written inside a node.
+ *
+ * @param node - The node to walk.
+ * @param pieces - The pieces collected so far.
+ */
+function collectFragmentTextPieces(node: Node, pieces: TextPiece[]): void {
+  if (node.type === 'CallExpression') {
+    for (const uiText of getUiTexts(node)) {
+      collectTextPieces(uiText.expression, pieces);
+    }
+  }
+
+  for (const [key, child] of Object.entries(node)) {
+    if (key === 'parent') {
+      continue;
+    }
+    for (const childNode of Array.isArray(child) ? child : [child]) {
+      if (isNode(childNode)) {
+        collectFragmentTextPieces(childNode, pieces);
+      }
+    }
+  }
+}
+
+/**
  * Collects the static text pieces of a string expression: literals, template quasis, and both sides of a `+`
  * concatenation or a `? :` branch.
  *
@@ -203,6 +257,33 @@ function collectTextPieces(node: Node, pieces: TextPiece[]): void {
       break;
     }
   }
+}
+
+/**
+ * Finds the description fragment a node is written in: the innermost `createFragment(...)` call around it, when that
+ * call is the first argument of `setDesc` or the value of a `desc` property.
+ *
+ * @param node - The node.
+ * @returns The `createFragment` call, or `null` when the node is in no description fragment.
+ */
+function findDescriptionFragment(node: Rule.Node): CallExpression | null {
+  for (let ancestor: null | Rule.Node = node.parent; ancestor !== null; ancestor = ancestor.parent) {
+    if (ancestor.type !== 'CallExpression' || ancestor.callee.type !== 'Identifier' || ancestor.callee.name !== CREATE_FRAGMENT_NAME) {
+      continue;
+    }
+
+    const { parent } = ancestor;
+    if (parent.type === 'Property') {
+      return !parent.computed && getKeyName(parent.key) === DESCRIPTION_PROPERTY_NAME && parent.value === ancestor ? ancestor : null;
+    }
+
+    return parent.type === 'CallExpression' && parent.arguments[0] === ancestor && parent.callee.type === 'MemberExpression'
+        && getCalleeName(parent) === 'setDesc'
+      ? ancestor
+      : null;
+  }
+
+  return null;
 }
 
 /**
@@ -247,4 +328,51 @@ function getTextPropertyName(calleeName: string): null | string {
   }
 
   return calleeName === 'addCommand' ? 'name' : null;
+}
+
+/**
+ * Lists the expressions a call shows in UI: the first argument of a UI text method, or the text property of an
+ * element factory's or `addCommand`'s options object.
+ *
+ * @param node - The call.
+ * @returns The expressions, empty for any other call.
+ */
+function getUiTexts(node: CallExpression): UiText[] {
+  const calleeName = getCalleeName(node);
+  if (calleeName === null) {
+    return [];
+  }
+
+  if (UI_TEXT_METHOD_NAMES.has(calleeName) && node.callee.type === 'MemberExpression') {
+    const [argument] = node.arguments;
+    return argument && argument.type !== 'SpreadElement' ? [{ expression: argument, isDescription: calleeName === 'setDesc' }] : [];
+  }
+
+  const propertyName = getTextPropertyName(calleeName);
+  if (propertyName === null) {
+    return [];
+  }
+
+  const uiTexts: UiText[] = [];
+  for (const argument of node.arguments) {
+    if (argument.type !== 'ObjectExpression') {
+      continue;
+    }
+    for (const property of argument.properties) {
+      if (property.type === 'Property' && !property.computed && getKeyName(property.key) === propertyName) {
+        uiTexts.push({ expression: property.value as Expression, isDescription: false });
+      }
+    }
+  }
+  return uiTexts;
+}
+
+/**
+ * Tells whether a value is an AST node.
+ *
+ * @param value - The value.
+ * @returns Whether the value is an object with a string `type`.
+ */
+function isNode(value: unknown): value is Node {
+  return typeof value === 'object' && value !== null && 'type' in value && typeof value.type === 'string';
 }

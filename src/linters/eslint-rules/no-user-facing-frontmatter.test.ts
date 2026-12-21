@@ -76,6 +76,36 @@ ruleTester.run('no-user-facing-frontmatter', toRuleTesterModule(noUserFacingFron
       name: 'a translated description that does not say properties'
     },
     {
+      code: 'this.settingEx({ desc: \'How the frontmatter of merged notes is combined.\', name: \'Merge\' });',
+      errors: [error('frontmatter')],
+      name: 'a settings definition description that does not say properties'
+    },
+    {
+      code: 'this.settingEx({ desc: createFragment((f) => { f.appendText(\'How the title frontmatter is written.\'); f.createEl(\'br\'); f.appendText(\'Applies to new notes.\'); }) });',
+      errors: [error('frontmatter')],
+      name: 'a settings definition description fragment that does not say properties'
+    },
+    {
+      code: 'setting.setDesc(createFragment((f) => { f.appendText(\'Front matter keys.\'); f.createEl(\'b\', { text: \'frontmatter\' }); }));',
+      errors: [error('Front matter'), error('frontmatter')],
+      name: 'a setDesc fragment that does not say properties'
+    },
+    {
+      code: 'this.settingEx({ name: createFragment((f) => { f.appendText(\'Properties\'); f.appendText(\'frontmatter\'); }) }); setting.setName(createFragment((f) => { f.appendText(\'Properties (frontmatter)\'); }));',
+      errors: [error('frontmatter'), error('frontmatter')],
+      name: 'a fragment that is not a description'
+    },
+    {
+      code: 'this.settingEx({ desc: createFragment((f) => { appendCodeBlock(f, \'properties\'); f.appendText(\'frontmatter\'); }) }); setDesc(createFragment((f) => { f.appendText(\'properties\'); f.appendText(\'frontmatter\'); }));',
+      errors: [error('frontmatter'), error('frontmatter')],
+      name: 'properties only in code, and a bare setDesc'
+    },
+    {
+      code: 'this.settingEx({ [\'desc\']: createFragment((f) => { f.appendText(\'properties\'); f.appendText(\'frontmatter\'); }) }); setting.setDesc(\'x\', createFragment((f) => { f.appendText(\'properties\'); f.appendText(\'frontmatter\'); }));',
+      errors: [error('frontmatter'), error('frontmatter')],
+      name: 'a computed desc key and a fragment that is not the first setDesc argument'
+    },
+    {
       code: 'new Notice(\'Keep the frontmatter delimiters, and the frontmatter.\');',
       errors: [error('frontmatter')],
       name: 'only the words outside a phrase the project allows',
@@ -90,6 +120,22 @@ ruleTester.run('no-user-facing-frontmatter', toRuleTesterModule(noUserFacingFron
     {
       code: 'setting.setDesc(\'Merged \' + \'frontmatter. \' + \'Applies to every property.\');',
       name: 'a concatenated setting description that also says properties'
+    },
+    {
+      code: 'this.settingEx({ desc: \'How properties (frontmatter) are combined.\', name: \'Merge\' });',
+      name: 'a settings definition description that also says properties'
+    },
+    {
+      code: 'this.settingEx({ desc: createFragment((f) => { f.appendText(\'Rewrites a path held in properties (frontmatter), such as \'); appendCodeBlock(f, \'source: a.md\'); f.createEl(\'br\'); f.appendText(\'Only the frontmatter value equal to the old path.\'); }) });',
+      name: 'a settings definition description fragment that also says properties'
+    },
+    {
+      code: 'setting.setDesc(createFragment((f) => { f.appendText(\'Front matter keys.\'); f.createEl(\'span\', { text: \'Applies to every property.\' }); }));',
+      name: 'a setDesc fragment that also says properties'
+    },
+    {
+      code: 'this.settingEx({ desc: createFragment((f) => { f.appendText(); f.setText(...parts); f.appendText(\'properties (frontmatter)\'); }) });',
+      name: 'a description fragment with a call missing its text'
     },
     {
       code: 'new Notice(\'Properties (the YAML frontmatter at the top of the note) were merged.\');',
