@@ -104,6 +104,12 @@ Two more errors come from [`obsidian-plugin-dev-kit`](https://github.com/Dimagio
 
 [Version Management](#version-management) runs the same manifest, tag and asset checks by itself, and stops the release on an error before it is tagged. The checks are also the `validatePluginRelease` function (`@mnaoumov/obsidian-dev-toolkit/plugin-release-checks`), and the scanner run is `runScannerCheck` (`@mnaoumov/obsidian-dev-toolkit/plugin-scanner-check`).
 
+### Keep `@mnaoumov/obsidian-lib` at or Above the Toolkit's Floor
+
+`check-plugin` fails (`obsidian-lib-below-floor`) when the `@mnaoumov/obsidian-lib` your build bundles is older than the floor this toolkit declares, and the release runs the same check before it starts, so a plugin cannot ship that bundle. The floor is `13.2.0` today: below it, `ensureMetadataCacheReady` waits on `metadataCache.onCleanCache` alone, which returns at once before Obsidian has queued its start-up parse work, so a plugin's whole-vault start-up pass runs during indexing. The floor rises when a later `obsidian-lib` fixes a defect of that weight.
+
+The version is read from `package-lock.json` (`node_modules/@mnaoumov/obsidian-lib`), or, without one, from `node_modules/@mnaoumov/obsidian-lib/package.json`. A plugin with neither does not use `obsidian-lib` and passes. The fix is `npm update @mnaoumov/obsidian-lib`, or `npm install @mnaoumov/obsidian-lib@^13.2.0` when the range in `package.json` stops below the floor. The same check is `validateProjectObsidianLibFloor` (`@mnaoumov/obsidian-dev-toolkit/obsidian-lib-floor`), and the floor itself is `OBSIDIAN_LIB_FLOOR` there.
+
 ### Keep the Workflow Pins on the Installed Release
 
 `check-plugin` also compares every `uses:` line in `.github/workflows` that calls one of this toolkit's [reusable workflows](/obsidian-dev-toolkit/guides/ci-and-release/) with the `@mnaoumov/obsidian-dev-toolkit` version you install, read from `package-lock.json` (or, without one, from an exact, `^` or `~` version in `package.json`). The workflows run the toolkit's own commands from your `node_modules`, so a pin left at an older release runs an older workflow against newer commands and misses every fix made to the workflow since. It reads no network:
@@ -249,7 +255,7 @@ It accepts every flag of the generic release, plus the plugin flags below. When 
 | `--min-app-version=<x.y.z>` | Writes this `minAppVersion` into `manifest.json` and the new `versions.json` entry, instead of the latest public Obsidian desktop version, which is then not fetched. It is the explicit opt-out from the latest-public policy. With `--api-version`, a value below the detected floor fails before compatibility files are edited. |
 | `--api-version` | Runs the typed API analysis described above and stops the release when the detected floor is above the minimum. It never changes the minimum, and never lowers it below the latest public version. Analysis failures stop the update. Ignored for pre-releases, as is `--min-app-version`. |
 | `--no-demo-vault` | Skips archiving the demo vault for this release. |
-| `--no-release-checks` | Skips the community directory checks. |
+| `--no-release-checks` | Skips the community directory checks and the [`obsidian-lib` floor check](#keep-mnaoumovobsidian-lib-at-or-above-the-toolkits-floor). |
 | `--no-github-description` | Leaves the `GitHub` repository description alone. By default, once the release is published, it is set from the released `manifest.json` `description` with `gh repo edit --description`, and left alone when it already says that. A failure there is a warning naming the `gh repo edit` line to run, never a failed release. |
 
 The corresponding options of `updateVersion` are `minAppVersion`, `shouldCheckApiVersion` (default `false`), `shouldArchiveDemoVault`, `shouldRunReleaseChecks` and `shouldSyncGitHubDescription`. API analysis uses the same source layout, typed `ESLint` setup and coverage limits as `check-plugin --api-version`; it cannot prove compatibility with older runtimes or dependencies. The generic branch gate runs before compatibility files are updated, so an unsupported API lint failure may require first raising the manifest or guarding the API.

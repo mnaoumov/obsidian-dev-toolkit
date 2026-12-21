@@ -1,7 +1,8 @@
 /**
  * @file
  *
- * The `check-plugin` command: runs {@link validatePluginRelease}, {@link validateProjectWorkflowPins},
+ * The `check-plugin` command: runs {@link validatePluginRelease}, {@link validateProjectObsidianLibFloor},
+ * {@link validateProjectWorkflowPins},
  * {@link validateProjectReleasePagesPermission},
  * {@link validateProjectBuildScript} and, with `--scanner`,
  * {@link runScannerCheck}, prints what they found and turns it into an exit code. A plugin runs it before a release, or
@@ -14,6 +15,7 @@ import { parseArgs } from 'node:util';
 import type { ValidatePluginReleaseOptions } from './plugin-release-checks.ts';
 import type { RunScannerCheckOptions } from './plugin-scanner-check.ts';
 
+import { validateProjectObsidianLibFloor } from './obsidian-lib-floor.ts';
 import { analyzePluginApiVersion } from './plugin-api-version-check.ts';
 import { validateProjectBuildScript } from './plugin-build-script-check.ts';
 import {
@@ -106,6 +108,7 @@ export async function runCheckPluginCli($arguments: string[]): Promise<number> {
     const { releaseParams, scannerParams, shouldCheckApiVersion } = parseCheckPluginArguments($arguments);
     const findings = [
       ...(await validatePluginRelease(releaseParams)),
+      ...(await validateProjectObsidianLibFloor()),
       ...(await validateProjectWorkflowPins()),
       ...(await validateProjectBuildScript()),
       ...(await validateProjectReleasePagesPermission())

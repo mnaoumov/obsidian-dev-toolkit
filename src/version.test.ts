@@ -34,7 +34,8 @@ const {
   mockRm,
   mockSyncGitHubRepoDescription,
   mockUpdateVersionGeneric,
-  mockValidatePluginRelease
+  mockValidatePluginRelease,
+  mockValidateProjectObsidianLibFloor
 } = vi.hoisted(() => ({
   mockAnalyzePluginApiVersion: vi.fn(),
   mockArchivePluginDemoVault: vi.fn(),
@@ -48,7 +49,12 @@ const {
   mockSyncGitHubRepoDescription: vi.fn(),
   // eslint-disable-next-line unicorn/prefer-options-parameter -- Mirrors the generic `updateVersion`, whose positional signature every consumer calls.
   mockUpdateVersionGeneric: vi.fn<(versionUpdateType?: string, options?: GenericUpdateVersionOptions) => Promise<void>>(),
-  mockValidatePluginRelease: vi.fn()
+  mockValidatePluginRelease: vi.fn(),
+  mockValidateProjectObsidianLibFloor: vi.fn()
+}));
+
+vi.mock('./obsidian-lib-floor.ts', () => ({
+  validateProjectObsidianLibFloor: mockValidateProjectObsidianLibFloor
 }));
 
 vi.mock('./plugin-api-version-check.ts', () => ({
@@ -101,6 +107,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mockArchivePluginDemoVault.mockResolvedValue(null);
   mockValidatePluginRelease.mockResolvedValue([]);
+  mockValidateProjectObsidianLibFloor.mockResolvedValue([]);
   mockCp.mockResolvedValue(undefined);
   mockEditJson.mockImplementation(async (params: EditJsonParams<Record<string, string>>) => {
     await params.editFunction({ minAppVersion: '1.0.0', version: '1.0.0' });
@@ -269,6 +276,25 @@ describe('updateVersion', () => {
       stubDesktopReleasesFeed({ latestVersion: '1.9.0' });
       await updateVersionInExtraFiles('1.2.3', { shouldRunReleaseChecks: false });
       expect(mockValidatePluginRelease).not.toHaveBeenCalled();
+      expect(mockValidateProjectObsidianLibFloor).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('obsidian-lib floor', () => {
+    it('should warn on warnings and stop on errors before the release', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(noop);
+      try {
+        mockValidateProjectObsidianLibFloor.mockResolvedValue([{ level: 'warning', message: 'w', ruleId: 'r' }]);
+        await updateVersion('patch');
+        expect(warn).toHaveBeenCalledWith('warning: w (r)');
+        expect(mockUpdateVersionGeneric).toHaveBeenCalledTimes(1);
+
+        mockValidateProjectObsidianLibFloor.mockResolvedValue([{ level: 'error', message: 'e', ruleId: 'obsidian-lib-below-floor' }]);
+        await expect(updateVersion('patch')).rejects.toThrow('The obsidian-lib floor check failed before the release. Fix this, or pass --no-release-checks to release anyway:\nerror: e (obsidian-lib-below-floor)');
+        expect(mockUpdateVersionGeneric).toHaveBeenCalledTimes(1);
+      } finally {
+        warn.mockRestore();
+      }
     });
   });
 

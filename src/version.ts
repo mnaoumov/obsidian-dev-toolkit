@@ -54,6 +54,7 @@ import type { ValidatePluginReleaseOptions } from './plugin-release-checks.ts';
 
 import { archivePluginDemoVault } from './demo-vault.ts';
 import { syncGitHubRepoDescription } from './github-repo-description.ts';
+import { validateProjectObsidianLibFloor } from './obsidian-lib-floor.ts';
 import { ObsidianPluginRepoPaths } from './obsidian-plugin-repo-paths.ts';
 import { analyzePluginApiVersion } from './plugin-api-version-check.ts';
 import {
@@ -256,6 +257,7 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
 
   if (shouldRunReleaseChecks) {
     await assertPluginReleaseChecksPass('before the release', { shouldCheckAssets: false, shouldCheckVersion: false });
+    await assertObsidianLibFloorPasses();
   }
 
   // Read from the released manifest when the release is prepared, so the description set on GitHub is the one released.
@@ -288,6 +290,25 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
   if (shouldSyncGitHubDescription && releasedDescription !== null && (genericOptions.shouldRelease ?? true) && !(genericOptions.shouldDryRun ?? false)) {
     await syncGitHubRepoDescription({ description: releasedDescription });
   }
+}
+
+/**
+ * Stops a release whose bundle would carry an `@mnaoumov/obsidian-lib` below the toolkit's floor
+ * (`obsidian-lib-floor.ts`); a warning finding is printed without stopping.
+ *
+ * @returns A {@link Promise} that resolves when the installed `obsidian-lib`, if any, is at or above the floor.
+ */
+async function assertObsidianLibFloorPasses(): Promise<void> {
+  const findings = await validateProjectObsidianLibFloor();
+  if (findings.length === 0) {
+    return;
+  }
+
+  const report = formatPluginCheckFindings(findings);
+  if (hasPluginCheckErrors(findings)) {
+    throw new Error(`The obsidian-lib floor check failed before the release. Fix this, or pass --no-release-checks to release anyway:\n${report}`);
+  }
+  console.warn(report);
 }
 
 /**
