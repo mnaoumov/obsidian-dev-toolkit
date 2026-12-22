@@ -144,6 +144,16 @@ describe('plugin-readme-shape', () => {
     expect(details(errors)).toEqual([[10, 'the key features list has 2 items; the skeleton wants 3 to 5']]);
   });
 
+  it('should report a renamed plugin, read from the manifest name, with no rebranding notice', async () => {
+    writeFileSync(join(root, 'manifest.json'), JSON.stringify({ id: 'sample', name: 'Advanced Sample' }));
+    expect(details(await lintFile(GOOD))).toEqual([
+      [11, expect.stringContaining('formerly known as')],
+      [11, expect.stringContaining('## Rebranding section')]
+    ]);
+    writeFileSync(join(root, 'manifest.json'), JSON.stringify({ id: 'sample', name: 'Sample' }));
+    expect(await lintFile(GOOD)).toEqual([]);
+  });
+
   it('should report film findings at the film line, in a legacy README too', async () => {
     writeFilms({ 'main-flow.gif': 100 });
     const errors = await lintFile(`${LEGACY}\n${FILM}\n`, { ruleOptions: { requiresSkeleton: false } });

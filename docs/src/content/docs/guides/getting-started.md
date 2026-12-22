@@ -172,6 +172,11 @@ The README is held to the four-audience skeleton, and one with no `## Quick star
 4. `## Feature tour`: 1 to 5 `###` features, each in at most three sentences with at most one picture and a `More:` line linking its docs page.
 5. `## Documentation`: a list of absolute `https` links, one of them to the docs site, and a Debugging entry naming the plugin id and linking `https://mnaoumov.dev/obsidian-lib/guides/debugging/`.
 
+A renamed plugin keeps its id, so its users meet the old name in the plugin folder and the directory URL. A plugin whose `manifest.json` name, in kebab case, is not its id (a leading `obsidian-` in the id aside) must say so in two places:
+
+1. Directly under the description, this line: ``> formerly known as `<old name>`, see [Rebranding](#rebranding) section for more details``.
+2. A `## Rebranding` section holding the sentence ``This plugin was formerly known as `<old name>`.`` and naming the ``previous id `<plugin id>` ``.
+
 Whatever its shape, every line naming `images/films/<name>.gif` must be the demo-film line, with an alt text that says what happens in the film and a width of `600` (desktop) or `580` (phone):
 
 ```html

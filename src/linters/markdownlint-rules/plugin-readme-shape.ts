@@ -8,6 +8,8 @@
  *
  * - the skeleton (the fold, the section order, the quick start, the feature tour and the Documentation list); a README
  *   with no `## Quick start` section is reported as not in the four-audience shape at all;
+ * - the rebranding notice of a renamed plugin, whose `manifest.json` name no longer matches its id: the "formerly known
+ *   as" line under the description and the `## Rebranding` section;
  * - the demo films whenever a line names `images/films/<name>.gif`: the exact film markup, an alt text that says what
  *   happens, and the GIF, MP4 and PNG poster present in `images/films/`, the GIF at most 2048 KB.
  *
@@ -80,6 +82,7 @@ export interface PluginReadmeShapeRuleOptions {
 
 interface ManifestShape {
   readonly id?: unknown;
+  readonly name?: unknown;
 }
 
 interface PackageJsonShape {
@@ -102,8 +105,8 @@ export const pluginReadmeShapeRule: Rule = {
     if (resolve(root, params.name) !== resolve(root, 'README.md')) {
       return;
     }
-    const pluginId = readPluginId(root);
-    if (pluginId === null || !existsSync(join(root, 'src', 'main.ts'))) {
+    const manifest = readJson<ManifestShape>(join(root, 'manifest.json'));
+    if (typeof manifest?.id !== 'string' || !existsSync(join(root, 'src', 'main.ts'))) {
       return;
     }
 
@@ -134,7 +137,8 @@ export const pluginReadmeShapeRule: Rule = {
       const quickStartLine = params.lines.findIndex((line) => /^##\s+Quick start\s*$/u.test(line)) + 1;
       const skeletonFindings = judgeReadmeSkeleton(readme, {
         hasDocsSite: options.hasDocsSite ?? true,
-        pluginId,
+        pluginId: manifest.id,
+        pluginName: typeof manifest.name === 'string' ? manifest.name : undefined,
         repo,
         requiresDebuggingEntry: options.requiresDebuggingEntry ?? true
       });
@@ -167,11 +171,6 @@ function readFilmFiles(root: string): null | ReadonlyMap<string, number> {
 
 function readJson<T>(path: string): null | Partial<T> {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf-8')) as Partial<T> : null;
-}
-
-function readPluginId(root: string): null | string {
-  const manifest = readJson<ManifestShape>(join(root, 'manifest.json'));
-  return typeof manifest?.id === 'string' ? manifest.id : null;
 }
 
 function readRepoSlug(root: string): null | string {

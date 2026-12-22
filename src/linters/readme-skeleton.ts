@@ -37,6 +37,7 @@ const MAX_QUICK_START_STEPS = 3;
 const MAX_TOP_FEATURES = 5;
 const MIN_QUICK_START_STEPS = 2;
 const MIN_TOP_FEATURES = 3;
+const REBRANDING_NOTICE_REGEXP = /^> formerly known as (?<oldName>`[^`]+`), see \[Rebranding\]\(#rebranding\) section for more details$/u;
 
 /**
  * What the skeleton check needs to know about the plugin besides its README.
@@ -52,6 +53,12 @@ export interface SkeletonContext {
    * The plugin's `manifest.json` id.
    */
   readonly pluginId: string;
+  /**
+   * The plugin's `manifest.json` name. A name whose kebab-case form is not the id (a leading `obsidian-` in the id
+   * aside) marks a renamed plugin, whose README must carry the "formerly known as" line and the `## Rebranding`
+   * section. Without a name neither is checked.
+   */
+  readonly pluginName?: string | undefined;
   /**
    * `<owner>/<repo>`.
    */
@@ -134,11 +141,11 @@ export function judgeDemoFilms(readme: null | string, repo: string, filmFiles: n
 }
 
 /**
- * What a migrated plugin README lacks against the skeleton: the fold (description, picture, 3 to 5 features), the
- * section order, the quick start, the feature tour caps and the Documentation list.
+ * What a migrated plugin README lacks against the skeleton: the fold (description, picture, 3 to 5 features), a
+ * renamed plugin's rebranding notice, the section order, the quick start, the feature tour caps and the Documentation list.
  *
  * @param readme - The README text.
- * @param context - The plugin id, repository and debugging-entry requirement.
+ * @param context - The plugin id and name, repository and debugging-entry requirement.
  * @returns One message per finding.
  */
 export function judgeReadmeSkeleton(readme: string, context: SkeletonContext): string[] {
@@ -148,6 +155,7 @@ export function judgeReadmeSkeleton(readme: string, context: SkeletonContext): s
   const sections = readSections(firstSection === -1 ? [] : lines.slice(firstSection));
   return [
     ...judgeFold(top),
+    ...judgeRebranding(top, sections.find((section) => section.title === 'Rebranding'), context),
     ...judgeSectionOrder(sections),
     ...judgeQuickStart(sections.find((section) => section.title === 'Quick start'), context),
     ...judgeFeatureTour(sections.find((section) => section.title === 'Feature tour')),
@@ -157,6 +165,14 @@ export function judgeReadmeSkeleton(readme: string, context: SkeletonContext): s
 
 function countSentences(text: string): number {
   return text.split(/[.!?](?:\s|$)/u).filter((sentence) => /\p{L}/u.test(sentence)).length;
+}
+
+function findDescriptionBlock(blocks: readonly string[][]): null | string[] {
+  // A block is never empty, so a pattern anchored at the start of its joined text reads its first line.
+  return blocks.find((block) => {
+    const text = block.join('\n');
+    return !/^#\s/u.test(text) && !/^\s*>/u.test(text) && !text.includes('img.shields.io') && !isPicture(text) && !isListItem(text);
+  }) ?? null;
 }
 
 function hasOnlineDemoVaultLink(text: string): boolean {
@@ -170,6 +186,10 @@ function isListItem(line: string): boolean {
 
 function isPicture(text: string): boolean {
   return /<img\b|!\[[^\]]*\]\(/iu.test(text) && !/shields\.io|buymeacoffee\.com/iu.test(text);
+}
+
+function isRenamed(pluginId: string, pluginName: string): boolean {
+  return pluginId.replace(/^obsidian-/u, '') !== pluginName.toLowerCase().replaceAll(/[^a-z0-9]+/gu, '-').replaceAll(/^-|-$/gu, '');
 }
 
 function judgeDocumentation(section: Section | undefined, context: SkeletonContext): string[] {
@@ -250,18 +270,14 @@ function judgeFilmLine(line: string, repo: string, name: string): string[] {
 }
 
 function judgeFold(top: readonly string[]): string[] {
-  const blocks = readBlocks(top.filter((line) => !/^\s*<!--.*-->\s*$/u.test(line)));
-  // A block is never empty, so a pattern anchored at the start of its joined text reads its first line.
-  const descriptionBlock = blocks.find((block) => {
-    const text = block.join('\n');
-    return !/^#\s/u.test(text) && !/^\s*>/u.test(text) && !text.includes('img.shields.io') && !isPicture(text) && !isListItem(text);
-  });
-  const description = descriptionBlock === undefined ? -1 : blocks.indexOf(descriptionBlock);
+  const blocks = readFoldBlocks(top);
+  const descriptionBlock = findDescriptionBlock(blocks);
+  const description = descriptionBlock === null ? -1 : blocks.indexOf(descriptionBlock);
   const picture = blocks.findIndex((block) => isPicture(block.join(' ')));
   const featuresBlock = blocks.find((block) => block.every((line) => isListItem(line)));
   const features = featuresBlock === undefined ? -1 : blocks.indexOf(featuresBlock);
   const findings: string[] = [];
-  if (descriptionBlock === undefined) {
+  if (descriptionBlock === null) {
     findings.push('no one-line description under the badge line');
   } else if (descriptionBlock.length > 1) {
     findings.push('the description under the badge line is more than one line');
@@ -309,6 +325,33 @@ function judgeQuickStart(section: Section | undefined, context: SkeletonContext)
   return findings;
 }
 
+function judgeRebranding(top: readonly string[], section: Section | undefined, context: SkeletonContext): string[] {
+  if (context.pluginName === undefined || !isRenamed(context.pluginId, context.pluginName)) {
+    return [];
+  }
+  const findings: string[] = [];
+  const blocks = readFoldBlocks(top);
+  const text = section?.body.join('\n');
+  const noticeBlock = blocks.find((block) => REBRANDING_NOTICE_REGEXP.test(block.join('\n')));
+  if (noticeBlock === undefined) {
+    findings.push(`the plugin was renamed (its id is \`${context.pluginId}\`), so the line under the description must be: > formerly known as \`<old name>\`, see [Rebranding](#rebranding) section for more details`);
+  } else {
+    if (blocks[blocks.indexOf(noticeBlock) - 1] !== findDescriptionBlock(blocks)) {
+      findings.push('the "formerly known as" line is not directly under the description');
+    }
+    const sentence = noticeBlock.join('\n').replace(REBRANDING_NOTICE_REGEXP, 'This plugin was formerly known as $<oldName>.');
+    if (text?.includes(sentence) === false) {
+      findings.push(`## Rebranding does not say: ${sentence}`);
+    }
+  }
+  if (text === undefined) {
+    findings.push('the plugin was renamed, so the README needs a ## Rebranding section between ## See also and ## Support');
+  } else if (!text.includes(`previous id \`${context.pluginId}\``)) {
+    findings.push(`## Rebranding does not say that the previous id \`${context.pluginId}\` is still used`);
+  }
+  return findings;
+}
+
 function judgeSectionOrder(sections: readonly Section[]): string[] {
   const findings: string[] = [];
   const titles = sections.map((section) => section.title);
@@ -345,6 +388,10 @@ function readBlocks(lines: readonly string[]): string[][] {
     blocks.push(current);
   }
   return blocks;
+}
+
+function readFoldBlocks(top: readonly string[]): string[][] {
+  return readBlocks(top.filter((line) => !/^\s*<!--.*-->\s*$/u.test(line)));
 }
 
 function readHeaded(lines: readonly string[], heading: RegExp): Section[] {
