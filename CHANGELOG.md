@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 16.4.0
+
+This release has 3 new features and 1 fix. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **deps:** accept @mnaoumov/obsidian-lib 14 as a peer
+- report a path-list setting matched by hand instead of PathSettings
+- report a feature registered by a deprecated plugin
+
+### Fixed
+
+- **ci:** pass a tag-mode release already published with this build's assets
+
 ## 16.3.0
 
 This release has 5 new features, 2 fixes and 1 improvement. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
