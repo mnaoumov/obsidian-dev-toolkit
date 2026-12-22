@@ -450,6 +450,12 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
          */
         'typescript-dev-toolkit/prefer-dedent': ['error', { ignoreInsideCallsTo: ['evalInObsidian', 'pollInObsidian'] }],
         /*
+         * The same holds for `noopAsync()`: the fix rewrites `Promise.resolve()` and adds a top-level import that
+         * the serialized callback cannot see. The option needs `@mnaoumov/typescript-dev-toolkit` 15.4.0+, whose
+         * older schema is empty, which is why the peer range starts there.
+         */
+        'typescript-dev-toolkit/prefer-noop-async': ['error', { ignoreInsideCallsTo: ['evalInObsidian', 'pollInObsidian'] }],
+        /*
          * Obsidian's `Component` has its own `removeChild(component)` for the component lifecycle, unrelated
          * to `Node#removeChild`. The rule matches on the method name alone, so every report here is a
          * component being unloaded, and following the advice calls a `remove()` that does not exist -- which
