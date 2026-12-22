@@ -1,3 +1,7 @@
+import type { WebpackPluginInstance } from 'webpack';
+
+import { parse } from 'acorn';
+import { createRequire } from 'node:module';
 import {
   describe,
   expect,
@@ -8,11 +12,39 @@ import {
 import { BuildMode } from './obsidian-plugin-build.ts';
 import {
   applyWebpackMinimizeDefaults,
+  asWebpackMinimizerPluginClass,
   getWebpackBuildMode,
   getWebpackFeatureRules,
+  loadWebpackMinimizerPlugin,
   obsidianPluginWebpackExternals,
   ObsidianPluginWebpackPlugin
 } from './webpack.ts';
+
+interface MinifiedCode {
+  readonly code: string;
+}
+
+type Minify = (input: Readonly<Record<string, string>>, sourceMap: undefined, options: object) => Promise<MinifiedCode>;
+
+// What a lowered `r ??= b` is, which webpack 5.114's own minifier compresses into the invalid `r??r=b` at ES2020.
+const LOWERED_NULLISH_ASSIGNMENT = 'function f(b){var r=null;r!=null?r:r=b;return r}f();';
+
+class FakeMinimizerPlugin implements WebpackPluginInstance {
+  public constructor(public readonly options: object) {}
+
+  public static readonly terserMinify = (): void => {
+    // A stand-in.
+  };
+
+  public apply(): void {
+    // A stand-in.
+  }
+}
+
+async function minify(minifyFunction: Minify, options: object): Promise<string> {
+  const { code } = await minifyFunction({ 'main.js': LOWERED_NULLISH_ASSIGNMENT }, undefined, options);
+  return code;
+}
 
 const RULE_PATHS = {
   cssLoaderPath: '/css-loader.js',
@@ -21,6 +53,8 @@ const RULE_PATHS = {
 };
 
 describe('webpack', () => {
+  type OptimizationOptions = Parameters<typeof applyWebpackMinimizeDefaults>[0];
+
   it('adds no rule without features', () => {
     expect(getWebpackFeatureRules({ ...RULE_PATHS, features: { framework: 'react' }, isProductionBuild: true })).toEqual([]);
   });
@@ -105,23 +139,67 @@ describe('webpack', () => {
     expect(callback).toHaveBeenNthCalledWith(2);
   });
 
-  it('keeps identifier names in terser when nothing about the JavaScript minimizer was configured', () => {
-    const optimization: Parameters<typeof applyWebpackMinimizeDefaults>[0] = { minimizeOptions: { css: false } };
-    applyWebpackMinimizeDefaults(optimization);
-    expect(optimization.minimizeOptions).toEqual({ css: false, javascript: { compress: { passes: 2 }, mangle: false } });
+  it('minifies with terser, keeping identifier names, when nothing about the JavaScript minimizer was configured', () => {
+    const optimization: OptimizationOptions = { minimizeOptions: { css: false } };
+    applyWebpackMinimizeDefaults(optimization, FakeMinimizerPlugin);
+    expect(optimization.minimizeOptions).toEqual({ css: false, javascript: false });
+    expect(optimization.minimizer).toEqual([
+      new FakeMinimizerPlugin({ minify: FakeMinimizerPlugin.terserMinify, minimizerOptions: { compress: { passes: 2 }, mangle: false } }),
+      '...'
+    ]);
+  });
 
-    const unset: Parameters<typeof applyWebpackMinimizeDefaults>[0] = {};
-    applyWebpackMinimizeDefaults(unset);
-    expect(unset.minimizeOptions).toEqual({ javascript: { compress: { passes: 2 }, mangle: false } });
+  it('falls back to webpack\'s own minifier, capped at ES2017, without minimizer-webpack-plugin', () => {
+    const unset: OptimizationOptions = {};
+    applyWebpackMinimizeDefaults(unset, null);
+    expect(unset).toEqual({ minimizeOptions: { javascript: { compress: { passes: 2 }, ecma: 2017, mangle: false } } });
+  });
+
+  it('loads minimizer-webpack-plugin through webpack, and its terser writes a valid bundle from a lowered `??=`', async () => {
+    const minimizerPlugin = loadWebpackMinimizerPlugin();
+    if (minimizerPlugin === null) {
+      throw new Error('minimizer-webpack-plugin was not loaded.');
+    }
+    const code = await minify(minimizerPlugin.terserMinify as Minify, { compress: { passes: 2 }, ecma: 2020, mangle: false });
+    expect(() => parse(code, { ecmaVersion: 'latest' })).not.toThrow();
+  });
+
+  it.each([
+    [{ terserMinify: (): number => 0 }],
+    [(): number => 0]
+  ])('refuses %o as the minimizer-webpack-plugin class', (value: unknown) => {
+    expect(() => asWebpackMinimizerPluginClass(value)).toThrow(TypeError);
+  });
+
+  it('loads nothing from a folder without webpack', () => {
+    expect(loadWebpackMinimizerPlugin(import.meta.dirname.slice(0, 3))).toBeNull();
+  });
+
+  it('gives webpack\'s own minifier, in the fallback, options it writes a valid bundle with from a lowered `??=`', async () => {
+    const unset: OptimizationOptions = {};
+    applyWebpackMinimizeDefaults(unset, null);
+    const javascriptOptions = unset.minimizeOptions?.javascript;
+    if (typeof javascriptOptions !== 'object') {
+      throw new TypeError('applyWebpackMinimizeDefaults set no JavaScript minimizer options.');
+    }
+    const code = await minify(createRequire(import.meta.url)('webpack/lib/javascript/jsMinify') as Minify, javascriptOptions);
+    expect(() => parse(code, { ecmaVersion: 'latest' })).not.toThrow();
+  });
+
+  // The control: when this starts failing, webpack fixed this miscompile, and whether its own minifier has settled
+  // Enough to drop the terser default is worth asking again.
+  it('needs terser: webpack\'s own minifier at ES2020 writes an invalid bundle from a lowered `??=`', async () => {
+    const code = await minify(createRequire(import.meta.url)('webpack/lib/javascript/jsMinify') as Minify, { compress: { passes: 2 }, ecma: 2020, mangle: false });
+    expect(() => parse(code, { ecmaVersion: 'latest' })).toThrow();
   });
 
   it.each([
     [{ minimizer: [] }],
     [{ minimizeOptions: { javascript: false as const } }],
     [{ minimizeOptions: { javascript: { mangle: true } } }]
-  ])('leaves the JavaScript minimizer of %o alone', (optimization: Parameters<typeof applyWebpackMinimizeDefaults>[0]) => {
+  ])('leaves the JavaScript minimizer of %o alone', (optimization: OptimizationOptions) => {
     const before = structuredClone(optimization);
-    applyWebpackMinimizeDefaults(optimization);
+    applyWebpackMinimizeDefaults(optimization, FakeMinimizerPlugin);
     expect(optimization).toEqual(before);
   });
 });

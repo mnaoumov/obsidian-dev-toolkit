@@ -20,6 +20,7 @@ import type {
 
 import { extractDefaultExportInterop } from '@mnaoumov/typescript-lib/object-utils';
 import { extname } from '@mnaoumov/typescript-lib/path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import type { ObsidianPluginDeploymentOptions } from './obsidian-plugin-build.ts';
@@ -94,6 +95,39 @@ export interface ObsidianPluginWebpackPluginOptions extends ObsidianPluginDeploy
   readonly mode?: BuildMode;
 }
 
+/**
+ * The part of `minimizer-webpack-plugin`, webpack's own dependency, the adapter uses: the plugin class and its
+ * `terser` minify function.
+ */
+export interface WebpackMinimizerPluginClass {
+  /**
+   * The minify function that runs `terser`.
+   */
+  readonly terserMinify: unknown;
+
+  /**
+   * Creates the minimizer plugin.
+   *
+   * @param options - The minify function and the options handed to it.
+   */
+  new (options: WebpackMinimizerPluginOptions): WebpackPluginInstance;
+}
+
+/**
+ * The options of `minimizer-webpack-plugin` the adapter sets.
+ */
+export interface WebpackMinimizerPluginOptions {
+  /**
+   * The minify function.
+   */
+  readonly minify: unknown;
+
+  /**
+   * The options handed to the minify function.
+   */
+  readonly minimizerOptions: object;
+}
+
 interface ApplyWebpackOptionDefaultsOptions {
   readonly mode: BuildMode;
   readonly runtimeFloor: string | undefined;
@@ -136,6 +170,10 @@ interface UnpluginVueWebpackModule {
 const PLUGIN_NAME = 'ObsidianPluginWebpackPlugin';
 // The `compress.passes` webpack itself gives `terser` when nobody configured it.
 const TERSER_COMPRESS_PASSES = 2;
+// Webpack 5.114's own minifier (`webpack/lib/javascript/jsMinify`) compresses `a != null ? a : a = b`, what a lowered
+// `a ??= b` is, into the invalid `a??a=b` when it may use ES2020 syntax. ES2017 keeps every ES2020 rewrite out of its
+// Output. Only the fallback, when `terser` cannot be reached through webpack, hands that minifier anything.
+const WEBPACK_MINIFIER_ECMA = 2017;
 const MINI_CSS_EXTRACT_PLUGIN = 'mini-css-extract-plugin';
 
 /**
@@ -229,7 +267,7 @@ export class ObsidianPluginWebpackPlugin implements WebpackPluginInstance {
         return;
       }
       const buildContext = await buildContextPromise;
-      // Webpack's default minimizer, `terser`, writes a bundle on a few long lines, so it is re-printed onto shorter ones.
+      // The minimizer, `terser` by default, writes a bundle on a few long lines, so it is re-printed onto shorter ones.
       await limitMainJsLineLength(buildContext);
       await completeObsidianPluginDistFolder(buildContext);
       await assertMainJsLoadsOnMobile(buildContext);
@@ -240,19 +278,50 @@ export class ObsidianPluginWebpackPlugin implements WebpackPluginInstance {
 }
 
 /**
- * Has webpack's built-in minimizer keep identifier names, as the esbuild builder does: Microsoft Defender scans a
- * `main.js` with shortened names many times longer. `terser` then still compresses and strips whitespace.
+ * Has webpack minify a production `main.js` with `terser`, keeping identifier names, as the esbuild builder does:
+ * Microsoft Defender scans a `main.js` with shortened names many times longer. `terser` still compresses and strips
+ * whitespace.
  *
- * Only when the consumer configured no minimizer of their own and no JavaScript minimizer options; the options are the
- * `compress` webpack itself defaults to, plus `mangle: false`.
+ * From 5.114 webpack's default JavaScript minifier is its own `jsMinify`, which miscompiled code in its first weeks,
+ * some of it silently (webpack/webpack#24363, #24375), while the mobile-load check catches only a bundle that does not
+ * parse or load. So, given `minimizer-webpack-plugin` (webpack's own dependency), the JavaScript goes to its
+ * `terserMinify` with the `compress` webpack itself defaults to plus `mangle: false`, and webpack's default minimizer is
+ * kept, with JavaScript turned off, for the CSS and HTML it minifies. Without it, webpack's own minifier gets the same
+ * options and `ecma: 2017`, which keeps its `??=` miscompile out.
+ *
+ * Only when the consumer configured no minimizer of their own and no JavaScript minimizer options.
  *
  * @param optimization - The normalized `optimization` options, changed in place.
+ * @param minimizerPlugin - The `minimizer-webpack-plugin` class, from {@link loadWebpackMinimizerPlugin}.
  */
-export function applyWebpackMinimizeDefaults(optimization: Partial<Pick<WebpackOptionsNormalized['optimization'], 'minimizeOptions' | 'minimizer'>>): void {
+export function applyWebpackMinimizeDefaults(
+  optimization: Partial<Pick<WebpackOptionsNormalized['optimization'], 'minimizeOptions' | 'minimizer'>>,
+  minimizerPlugin: null | WebpackMinimizerPluginClass
+): void {
   if (optimization.minimizer !== undefined || optimization.minimizeOptions?.javascript !== undefined) {
     return;
   }
-  optimization.minimizeOptions = { ...optimization.minimizeOptions, javascript: { compress: { passes: TERSER_COMPRESS_PASSES }, mangle: false } };
+  const compress = { passes: TERSER_COMPRESS_PASSES };
+  if (minimizerPlugin === null) {
+    optimization.minimizeOptions = { ...optimization.minimizeOptions, javascript: { compress, ecma: WEBPACK_MINIFIER_ECMA, mangle: false } };
+    return;
+  }
+  optimization.minimizer = [new minimizerPlugin({ minify: minimizerPlugin.terserMinify, minimizerOptions: { compress, mangle: false } }), '...'];
+  optimization.minimizeOptions = { ...optimization.minimizeOptions, javascript: false };
+}
+
+/**
+ * Checks that a value is the `minimizer-webpack-plugin` class with a `terserMinify`.
+ *
+ * @param value - The value `minimizer-webpack-plugin` exported.
+ * @returns The value, as the plugin class.
+ * @throws If the value is not a class with a `terserMinify` function.
+ */
+export function asWebpackMinimizerPluginClass(value: unknown): WebpackMinimizerPluginClass {
+  if (typeof value !== 'function' || typeof (value as Partial<WebpackMinimizerPluginClass>).terserMinify !== 'function') {
+    throw new TypeError('minimizer-webpack-plugin did not export a class with a terserMinify function.');
+  }
+  return value as WebpackMinimizerPluginClass;
 }
 
 /**
@@ -331,6 +400,22 @@ export function getWebpackFeatureRules(params: GetWebpackFeatureRulesParams): Ru
 }
 
 /**
+ * Loads `minimizer-webpack-plugin` through the project's webpack, which depends on it in every version the adapter
+ * supports, so this package needs neither it nor `terser` as a dependency of its own.
+ *
+ * @param projectFolder - The project folder, the root folder by default.
+ * @returns The plugin class, or `null` when webpack's copy cannot be loaded or has no `terserMinify`.
+ */
+export function loadWebpackMinimizerPlugin(projectFolder?: string): null | WebpackMinimizerPluginClass {
+  try {
+    const webpackPath = resolveOptionalPeer({ feature: 'webpack', packageName: 'webpack', ...(projectFolder !== undefined && { projectFolder }) });
+    return asWebpackMinimizerPluginClass(extractDefaultExportInterop(createRequire(webpackPath)('minimizer-webpack-plugin')));
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Tells webpack's function form of `externals` to leave Obsidian's modules and the Node builtins to
  * `require()`.
  *
@@ -401,7 +486,7 @@ function applyWebpackOptionDefaults(options: WebpackOptionsNormalized, params: A
   options.target ??= ['node', runtimeFloor];
   options.devtool ??= !isProductionBuild && 'inline-source-map';
   if (isProductionBuild) {
-    applyWebpackMinimizeDefaults(options.optimization);
+    applyWebpackMinimizeDefaults(options.optimization, loadWebpackMinimizerPlugin());
   }
 
   if (typeof options.entry === 'object' && Object.keys(options.entry).length === 1 && options.entry['main']?.import === undefined) {
