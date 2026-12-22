@@ -1,0 +1,9 @@
+{
+  "id": "sample-active",
+  "name": "Sample Active",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.0",
+  "description": "Shows a sample.",
+  "author": "Sample",
+  "isDesktopOnly": false
+}

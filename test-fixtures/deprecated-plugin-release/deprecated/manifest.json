@@ -1,0 +1,9 @@
+{
+  "id": "sample-deprecated",
+  "name": "Sample Deprecated",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.0",
+  "description": "Deprecated: install Sample Successor instead. Points to it and does nothing else.",
+  "author": "Sample",
+  "isDesktopOnly": false
+}
