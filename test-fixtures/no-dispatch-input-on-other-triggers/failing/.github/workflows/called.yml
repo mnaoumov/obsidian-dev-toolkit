@@ -1,0 +1,19 @@
+name: Called
+
+on:
+  workflow_call:
+    inputs:
+      label:
+        type: string
+      retries:
+        type: number
+      verbose:
+        type: boolean
+      untyped:
+        description: An input without a type
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "${{ inputs.label }}"

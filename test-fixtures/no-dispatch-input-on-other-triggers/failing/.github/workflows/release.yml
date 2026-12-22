@@ -1,0 +1,22 @@
+name: Release
+
+# The shape that failed at startup on every tag push: `inputs` is empty there, so `dry-run` got `''`.
+
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        type: string
+      dry-run:
+        type: boolean
+        default: false
+
+jobs:
+  release:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@16.2.0
+    with:
+      bump: ${{ inputs.bump }}
+      dry-run: ${{ inputs.dry-run }}

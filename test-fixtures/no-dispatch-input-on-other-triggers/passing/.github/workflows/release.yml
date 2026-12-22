@@ -1,0 +1,19 @@
+name: Release
+
+# The fixed shape: dispatch only, so `inputs` is always set.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        type: string
+      dry-run:
+        type: boolean
+        default: false
+
+jobs:
+  release:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@16.2.0
+    with:
+      bump: ${{ inputs.bump }}
+      dry-run: ${{ inputs.dry-run }}

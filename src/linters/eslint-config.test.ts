@@ -89,6 +89,22 @@ describe('defineEslintConfigs', () => {
     CONFIG_TIMEOUT_IN_MILLISECONDS
   );
 
+  it('reports inputs passed to a boolean reusable-workflow input under a push trigger, through the whole config', async () => {
+    const eslint = new ESLint({ overrideConfig: defineEslintConfigs(), overrideConfigFile: true });
+    const workflow = dedent`
+      on: [push, workflow_dispatch]
+      jobs:
+        release:
+          uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@16.2.0
+          with:
+            dry-run: \${{ inputs.dry-run }}\n
+    `;
+    const [result] = await eslint.lintText(workflow, { filePath: '.github/workflows/release.yml' });
+    expect(result?.messages.map(({ line, ruleId, severity }) => ({ line, ruleId, severity }))).toEqual([
+      { line: 6, ruleId: 'obsidian-dev-toolkit/no-dispatch-input-on-other-triggers', severity: 2 }
+    ]);
+  }, CONFIG_TIMEOUT_IN_MILLISECONDS);
+
   it('reports an axios import and allows a moment type import, through the core rule', async () => {
     const eslint = new ESLint({
       overrideConfig: [

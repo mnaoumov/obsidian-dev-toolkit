@@ -1,0 +1,19 @@
+name: Local caller
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+    inputs:
+      verbose:
+        type: boolean
+      retries:
+        type: number
+
+jobs:
+  run:
+    uses: ./.github/workflows/called.yml
+    with:
+      label: ${{ inputs.label }}
+      retries: ${{ inputs['retries'] }}
+      verbose: ${{ inputs.verbose }}
