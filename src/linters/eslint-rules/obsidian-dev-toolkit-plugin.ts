@@ -15,6 +15,7 @@ import { manifestName } from './manifest-name.ts';
 import { noBareCodeElement } from './no-bare-code-element.ts';
 import { noBareVaultSetConfig } from './no-bare-vault-set-config.ts';
 import { noCreateElement } from './no-create-element.ts';
+import { noDispatchInputOnOtherTriggers } from './no-dispatch-input-on-other-triggers.ts';
 import { noDynamicNodeBuiltinImport } from './no-dynamic-node-builtin-import.ts';
 import { noLocalObsidianInternals } from './no-local-obsidian-internals.ts';
 import { noMonkeyAroundImport } from './no-monkey-around-import.ts';
@@ -59,6 +60,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'no-bare-code-element': noBareCodeElement,
     'no-bare-vault-set-config': noBareVaultSetConfig,
     'no-create-element': noCreateElement,
+    'no-dispatch-input-on-other-triggers': noDispatchInputOnOtherTriggers,
     'no-dynamic-node-builtin-import': noDynamicNodeBuiltinImport,
     'no-local-obsidian-internals': noLocalObsidianInternals,
     'no-monkey-around-import': noMonkeyAroundImport,

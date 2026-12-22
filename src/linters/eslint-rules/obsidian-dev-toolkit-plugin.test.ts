@@ -27,6 +27,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'no-bare-code-element',
       'no-bare-vault-set-config',
       'no-create-element',
+      'no-dispatch-input-on-other-triggers',
       'no-dynamic-node-builtin-import',
       'no-local-obsidian-internals',
       'no-monkey-around-import',

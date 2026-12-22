@@ -1,0 +1,13 @@
+name: Release
+
+# The guarded shapes: they start on a tag push, then run with values nobody chose.
+
+on: [push, workflow_dispatch]
+
+jobs:
+  release:
+    uses: MNaoumov/Obsidian-Dev-Toolkit/.github/workflows/obsidian-plugin-release.yml@16.2.0
+    with:
+      dry-run: ${{ inputs.dry-run == true }}
+      draft: ${{ github.event.inputs.draft || false }}
+      package-manager: npm

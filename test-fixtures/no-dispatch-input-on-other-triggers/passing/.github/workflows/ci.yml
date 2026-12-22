@@ -1,0 +1,35 @@
+name: CI
+
+# A push trigger whose reusable-workflow inputs come from no `inputs` reference, and calls the rule cannot resolve.
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      flag:
+        type: boolean
+
+jobs:
+  ci:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@16.2.0
+    with:
+      coverage-badge: true
+      gate-command: ${{ github.ref_name }}
+  unknown-toolkit-workflow:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/no-such-workflow.yml@16.2.0
+    with:
+      flag: ${{ inputs.flag }}
+  third-party:
+    uses: someone/else/.github/workflows/build.yml@v1
+    with:
+      flag: ${{ inputs.flag }}
+  missing-local:
+    uses: ./.github/workflows/missing.yml
+    with:
+      flag: ${{ inputs.flag }}
+  not-a-call:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.flag }}
