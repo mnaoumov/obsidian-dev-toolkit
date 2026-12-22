@@ -28,10 +28,10 @@
     },
     "dprint": {
       "section": "devDependencies",
-      "why": "Holds dprint below 0.67.1, the release GHSA-fxr8-mv7q-6p94 (critical, 2026-12-21) reports malware in: its @dprint/darwin-x64 0.67.1 binary, which npm has since removed, so 0.67.1 no longer installs on macOS x64 and npm audit fails every tree that resolves it, with no patched version. dprint pins every platform binary at its own version, so the whole dprint package stays on 0.66.3, the release before. Exact so that the dependency update leaves it alone and this entry is what re-examines it; the same version @mnaoumov/typescript-dev-toolkit 15.3.1 depends on, which this repository's own dprint must equal, or a second copy is nested under the toolkit.",
-      "check": "npm view dprint version",
-      "expect": "0.67.1",
-      "manualCheck": "A newer dprint means: check that GHSA-fxr8-mv7q-6p94 and any later advisory leave it out (`npm view @dprint/darwin-x64@<version>` resolves and `npm audit` passes on it), then move this dependency to a caret on the version @mnaoumov/typescript-dev-toolkit takes, drop this entry, and re-run `npm run format:check`."
+      "why": "Held at 0.66.3, the exact dprint @mnaoumov/typescript-dev-toolkit 15.5.0 depends on, which this repository's own dprint must equal, or a second copy is nested under the toolkit. The hold began with GHSA-fxr8-mv7q-6p94 (critical, 2026-12-21: malware in the @dprint/darwin-x64 0.67.1 binary, which npm has since removed). dprint 0.67.2 is out and the advisory names only 0.67.1 (re-examined 2026-12-22), so what holds this pin now is the toolkit's own exact dprint.",
+      "check": "npm view @mnaoumov/typescript-dev-toolkit@latest dependencies.dprint",
+      "expect": "0.66.3",
+      "manualCheck": "When @mnaoumov/typescript-dev-toolkit moves its dprint, check that no advisory covers that version (`npm audit` passes on it), then move this dependency to the same version (a caret if the toolkit takes one), update or drop this entry, and re-run `npm run format:check`."
     },
     "eslint-plugin-n": {
       "section": "overrides",
@@ -74,6 +74,27 @@
       "expect": "^7.3.0",
       "manualCheck": "Remove the override once cheerio, jsdom (under jest-environment-jsdom) and babel-plugin-jsx-dom-expressions take parse5 8, then reinstall and rerun npm run check:dependencies, the Jest integration test and npm run test:integration."
     },
+    "rollup": {
+      "section": "devDependencies",
+      "why": "rollup 5 is out, but rollup-plugin-esbuild 6.2.1, which this repository builds its rollup adapter fixtures with, declares peer rollup ^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0, so npm refuses the tree on rollup 5 (seen by the 2026-12-22 dependency sweep). Held on the newest 4.x. The rollup peer range of this package stays ^4.64.7 for the same reason.",
+      "check": "npm view rollup-plugin-esbuild@latest peerDependencies.rollup",
+      "expect": "^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0",
+      "manualCheck": "When rollup-plugin-esbuild admits rollup 5, move to a caret on the latest rollup, widen the rollup peer range once the adapter works on 5, drop this entry, and rerun npm run test:integration."
+    },
+    "sass": {
+      "section": "dependencies",
+      "why": "sass 2 is out, but vite 8.4.5 declares peerOptional sass ^1.70.0 and esbuild-sass-plugin 3.7 depends on sass ^1.97.3, so npm refuses the tree on sass 2 (seen by the 2026-12-22 dependency sweep). Held on the newest 1.x.",
+      "check": "npm view vite@latest peerDependencies.sass",
+      "expect": "^1.70.0",
+      "manualCheck": "When vite and esbuild-sass-plugin (npm view esbuild-sass-plugin@latest dependencies.sass) admit sass 2, move to a caret on the latest sass, drop this entry, and rerun npm run test:integration (the styles feature fixtures)."
+    },
+    "satteri": {
+      "section": "devDependencies",
+      "why": "satteri 0.12 is out, but @mnaoumov/typescript-dev-toolkit 15.5.0 declares peerOptional satteri ^0.10.5 || ^0.11.6 and @astrojs/markdown-satteri 0.5.1 depends on satteri ^0.11.7, so npm refuses the tree on 0.12 (seen by the 2026-12-22 dependency sweep). Held on the newest 0.11.x.",
+      "check": "npm view @mnaoumov/typescript-dev-toolkit@latest peerDependencies.satteri",
+      "expect": "^0.10.5 || ^0.11.6",
+      "manualCheck": "When @mnaoumov/typescript-dev-toolkit and @astrojs/markdown-satteri admit satteri 0.12, move to a caret on the latest satteri, drop this entry, and rerun npm run docs:build."
+    },
     "solid-js": {
       "section": "devDependencies",
       "why": "babel-preset-solid, which the solid build feature compiles with, declares peerOptional solid-js ^1.9.16, so the dev copy the solid feature fixture builds with stays on Solid 1. Move to a caret on the latest Solid when babel-preset-solid admits Solid 2.",
@@ -86,6 +107,13 @@
       "check": "node -e \"process.stdout.write(JSON.parse(require('node:fs').readFileSync('node_modules/test-exclude/package.json','utf8')).dependencies['minimatch'])\"",
       "expect": "^10.2.2",
       "manualCheck": "Remove the override when test-exclude admits minimatch >=11.0.1, then reinstall and rerun npm audit and the jest integration test."
+    },
+    "ts-morph": {
+      "section": "devDependencies",
+      "why": "ts-morph 29 is out, but @mnaoumov/typescript-dev-toolkit 15.5.0 declares peerOptional ts-morph ^28.0.0, so npm refuses the tree on 29 (seen by the 2026-12-22 dependency sweep). Held on 28.0.0, the newest 28.x.",
+      "check": "npm view @mnaoumov/typescript-dev-toolkit@latest peerDependencies.ts-morph",
+      "expect": "^28.0.0",
+      "manualCheck": "When @mnaoumov/typescript-dev-toolkit admits ts-morph 29, move to a caret on the latest ts-morph, drop this entry, and rerun the gate."
     },
     "typedoc": {
       "section": "overrides",
