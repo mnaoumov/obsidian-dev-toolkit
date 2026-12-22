@@ -51,6 +51,14 @@ How much larger `main.js` gets depends on how much of it is library code that sh
 
 `React` 19 ships its production build unminified, so its names make up most of the growth. To shorten names anyway, configure the minifier yourself: `build.minify: true` with `vite`, your own `optimization.minimizer` with `webpack` (a `minimizer-webpack-plugin` with `minify: MinimizerPlugin.terserMinify` keeps `terser`), `{ "mangle": true }` in a `.terserrc` with parcel.
 
+A bundle that grows past the [release file size limit](#release-file-size-limit) fails the build; it never falls back to shortened names on its own.
+
+## Release file size limit
+
+Obsidian Sync's Standard plan syncs no file over 5 MB, so a plugin whose `main.js` is larger never reaches the other devices of a user on that plan, and the community directory's release scanner warns about the release. Keeping names cost one plugin 42%: its `main.js` grew from 4.6 MB to 6.6 MB.
+
+So every adapter fails a production build whose `main.js` or `styles.css` is larger than `releaseFileSizeLimitInBytes`, 5 × 1024 × 1024 bytes by default, counted as the scanner counts it. A release builds before it tags anything, so it stops too. The error names each file and its size. Make the bundle smaller first: take a large dependency's pre-minified build, replace it with a lighter one, or load it only where it is needed. Shortening names (see [Identifier names](#identifier-names); `minifyIdentifiers: true` through `customizeEsbuildOptions` with `esbuild`) is the last resort, since it brings back the longer Defender scan. Pass `releaseFileSizeLimitInBytes: false` to ship an over-limit file anyway, or a number for a different limit.
+
 ## Line limit
 
 A minifier writes a whole bundle on a handful of lines. The community directory's release scanner warns about a `main.js` over 50 KB whose average line is over 20 000 characters, as "File is unusually packed", because deliberate packing hides code from review. Without a limit, a `React` plugin built with parcel was 225 KB on 6 lines, and `vite` came close to the bound.

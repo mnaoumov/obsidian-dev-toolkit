@@ -22,6 +22,7 @@ const PRODUCTION_CONTEXT: ObsidianPluginBuildContext = {
   mainJsPath: '/project/dist/build/main.js',
   obsidianConfigFolder: '',
   pluginName: 'my-plugin',
+  releaseFileSizeLimitInBytes: false,
   reload: 'hot-reload-plugin',
   shouldCheckMobileLoad: true
 };

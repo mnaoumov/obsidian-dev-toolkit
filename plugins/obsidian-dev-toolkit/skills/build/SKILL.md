@@ -37,6 +37,7 @@ One CommonJS `main.js` with every dynamic `import()` inlined (an Obsidian plugin
 | `runtimeFloor` | `es2022` | The ECMAScript target. Set the same value in `defineEslintConfigs({ runtimeFloor })`. |
 | `lineLimit` | `1000` | Keeps `main.js` lines short so the directory does not report "File is unusually packed". `false` turns it off. |
 | `shouldCheckMobileLoad` | `true` | The mobile load check below. |
+| `releaseFileSizeLimitInBytes` | `5 * 1024 * 1024` | Fails a production build whose `main.js` or `styles.css` is larger, the file limit of Obsidian Sync Standard. `false` turns it off. |
 | `reload` | `'hot-reload-plugin'` | How `npm run dev` reloads: `'hot-reload-plugin'`, `'obsidian-cli'` or `false`. |
 | `obsidianConfigFolder` | `OBSIDIAN_CONFIG_FOLDER` | The `.obsidian` folder of the vault a development build deploys into. |
 | `framework`, `styles`, `wasm`, `workers` | off | The build features: `React`, `Preact`, `Solid`, `Svelte`, `Vue`, `PostCSS` with `Tailwind` and CSS modules, `.wasm` as bytes, inline workers. |
@@ -68,6 +69,7 @@ How to read a failure:
 | `build:compile` (TypeScript errors) | Fix the type errors; nothing was bundled. |
 | `Cannot find module` for `vite`, `webpack`, `rollup`, parcel or a framework package | It is an optional peer: run the `npm install` line the error names. |
 | The mobile load check | See above. Never disable the check to make a release go through. |
+| "The production build wrote files larger than 5,242,880 bytes" | Shrink the bundle: a dependency's pre-minified build, a lighter dependency, or a call-time `import()`. Shortening identifier names is the last resort, because it slows Microsoft Defender's scan at every Obsidian start. |
 | "File is unusually packed" from the directory | Keep `lineLimit` on (the default); a `main.js` that references a source map is left alone, so do not ship one in production. |
 | `check-plugin` warns `build-script-not-toolkit` | Make the `build` script run `jiti scripts/build.ts` (or an adapter config), never `--watch` or a development build. |
 
