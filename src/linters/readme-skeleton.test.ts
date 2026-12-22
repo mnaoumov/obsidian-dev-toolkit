@@ -227,6 +227,52 @@ describe('judgeReadmeSkeleton', () => {
   });
 });
 
+describe('judgeReadmeSkeleton for a renamed plugin', () => {
+  const RENAMED_CONTEXT = { ...CONTEXT, pluginName: 'Advanced Sample' };
+  const NOTICE = '> formerly known as `Sample`, see [Rebranding](#rebranding) section for more details';
+  const DESCRIPTION = 'Does the thing in one command, so the vault stays tidy.\n';
+  const RENAMED = GOOD
+    .replace(DESCRIPTION, () => `${DESCRIPTION}\n${NOTICE}\n`)
+    .replace('## Support', '## Rebranding\n\nThis plugin was formerly known as `Sample`.\n\nThe previous id `sample` is still used internally.\n\n## Support');
+
+  it('passes the notice under the description and the section', () => {
+    expect(judgeReadmeSkeleton(RENAMED, RENAMED_CONTEXT)).toEqual([]);
+  });
+
+  it('asks nothing of a plugin whose id matches its name, a leading obsidian- aside', () => {
+    expect(judgeReadmeSkeleton(GOOD, { ...CONTEXT, pluginName: 'Sample' })).toEqual([]);
+    const readme = GOOD.replace('`sample`', '`obsidian-sample`').replace('sample-demo-vault.zip', 'obsidian-sample-demo-vault.zip');
+    expect(judgeReadmeSkeleton(readme, { ...CONTEXT, pluginId: 'obsidian-sample', pluginName: 'Sample' })).toEqual([]);
+  });
+
+  it('fails a README with neither the notice nor the section', () => {
+    expect(judgeReadmeSkeleton(GOOD, RENAMED_CONTEXT)).toEqual([
+      'the plugin was renamed (its id is `sample`), so the line under the description must be: > formerly known as `<old name>`, see [Rebranding](#rebranding) section for more details',
+      'the plugin was renamed, so the README needs a ## Rebranding section between ## See also and ## Support'
+    ]);
+  });
+
+  it('fails a notice in other words, and one with no section', () => {
+    const readme = RENAMED.replace(NOTICE, 'Formerly named `Sample`: the plugin id stays the same.');
+    expect(judgeReadmeSkeleton(readme, RENAMED_CONTEXT)).toEqual([expect.stringContaining('the line under the description must be')]);
+    const noSection = GOOD.replace(DESCRIPTION, () => `${DESCRIPTION}\n${NOTICE}\n`);
+    expect(judgeReadmeSkeleton(noSection, RENAMED_CONTEXT)).toEqual([expect.stringContaining('needs a ## Rebranding section')]);
+  });
+
+  it('fails a notice above the description', () => {
+    const readme = RENAMED.replace(`\n${NOTICE}\n`, '').replace('# Sample\n', () => `# Sample\n\n${NOTICE}\n`);
+    expect(judgeReadmeSkeleton(readme, RENAMED_CONTEXT)).toEqual(['the "formerly known as" line is not directly under the description']);
+  });
+
+  it('fails a section that names neither the same old name nor the id', () => {
+    const readme = RENAMED.replace('This plugin was formerly known as `Sample`.', 'It was renamed.').replace('previous id `sample`', 'old id');
+    expect(judgeReadmeSkeleton(readme, RENAMED_CONTEXT)).toEqual([
+      '## Rebranding does not say: This plugin was formerly known as `Sample`.',
+      '## Rebranding does not say that the previous id `sample` is still used'
+    ]);
+  });
+});
+
 describe('judgeDemoFilms', () => {
   it('passes the exact markup with all three files under the limit', () => {
     expect(judgeDemoFilms(GOOD, REPO, FILES)).toEqual([]);
