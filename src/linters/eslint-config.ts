@@ -679,6 +679,22 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A path-list setting (`*Paths`, `*Folders`, `*Globs`, `*PathPatterns`) is matched through `PathSettings` from
+       * `@mnaoumov/obsidian-lib/path-settings`, never by a hand-rolled substring, prefix, folder-helper or `RegExp` test
+       * of each entry, so every plugin takes plain paths, globs and regular expressions in one syntax. Tests are
+       * exempt: they build expected values from such lists.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/prefer-path-settings': 'error'
+      }
+    },
+    {
+      /*
        * A plugin takes over built-in commands through `CoreCommandReplacementComponent` from `@mnaoumov/obsidian-lib`,
        * never by patching `app.commands.findCommand` / `listCommands` or writing `app.commands.commands` itself, and the
        * setting the component reads defaults to `false`, so the user's hotkeys stay on the built-in commands until the

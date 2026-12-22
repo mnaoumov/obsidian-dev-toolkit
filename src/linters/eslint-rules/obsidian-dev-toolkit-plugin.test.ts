@@ -43,6 +43,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'prefer-component-ex',
       'prefer-core-command-replacement-component',
       'prefer-for-each-window',
+      'prefer-path-settings',
       'prefer-view-of-type',
       'require-component-suffix',
       'require-plugin-api-contract-schemas',

@@ -31,6 +31,7 @@ import { preferActiveWindow } from './prefer-active-window.ts';
 import { preferComponentEx } from './prefer-component-ex.ts';
 import { preferCoreCommandReplacementComponent } from './prefer-core-command-replacement-component.ts';
 import { preferForEachWindow } from './prefer-for-each-window.ts';
+import { preferPathSettings } from './prefer-path-settings.ts';
 import { preferViewOfType } from './prefer-view-of-type.ts';
 import { requireComponentSuffix } from './require-component-suffix.ts';
 import { requirePluginApiContractSchemas } from './require-plugin-api-contract-schemas.ts';
@@ -73,6 +74,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'prefer-component-ex': preferComponentEx,
     'prefer-core-command-replacement-component': preferCoreCommandReplacementComponent,
     'prefer-for-each-window': preferForEachWindow,
+    'prefer-path-settings': preferPathSettings,
     'prefer-view-of-type': preferViewOfType,
     'require-component-suffix': requireComponentSuffix,
     'require-plugin-api-contract-schemas': requirePluginApiContractSchemas,
