@@ -53,6 +53,7 @@ import {
 import type { ValidatePluginReleaseOptions } from './plugin-release-checks.ts';
 
 import { archivePluginDemoVault } from './demo-vault.ts';
+import { validateProjectDeprecatedPluginRelease } from './deprecated-plugin-release.ts';
 import { syncGitHubRepoDescription } from './github-repo-description.ts';
 import { validateProjectObsidianLibFloor } from './obsidian-lib-floor.ts';
 import { ObsidianPluginRepoPaths } from './obsidian-plugin-repo-paths.ts';
@@ -258,6 +259,7 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
   if (shouldRunReleaseChecks) {
     await assertPluginReleaseChecksPass('before the release', { shouldCheckAssets: false, shouldCheckVersion: false });
     await assertObsidianLibFloorPasses();
+    await assertDeprecatedPluginReleasePasses();
   }
 
   // Read from the released manifest when the release is prepared, so the description set on GitHub is the one released.
@@ -290,6 +292,26 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
   if (shouldSyncGitHubDescription && releasedDescription !== null && (genericOptions.shouldRelease ?? true) && !(genericOptions.shouldDryRun ?? false)) {
     await syncGitHubRepoDescription({ description: releasedDescription });
   }
+}
+
+/**
+ * Stops a `feat` release of a deprecated plugin (`deprecated-plugin-release.ts`): one whose `manifest.json`
+ * `description` starts with `Deprecated: ` keeps only the notice pointing at its successor.
+ *
+ * @returns A {@link Promise} that resolves when the plugin is not deprecated, or the release carries no non-breaking
+ * `feat` commit.
+ */
+async function assertDeprecatedPluginReleasePasses(): Promise<void> {
+  const findings = await validateProjectDeprecatedPluginRelease();
+  if (findings.length === 0) {
+    return;
+  }
+
+  const report = formatPluginCheckFindings(findings);
+  if (hasPluginCheckErrors(findings)) {
+    throw new Error(`The deprecated-plugin check failed before the release. Fix this, or pass --no-release-checks to release anyway:\n${report}`);
+  }
+  console.warn(report);
 }
 
 /**

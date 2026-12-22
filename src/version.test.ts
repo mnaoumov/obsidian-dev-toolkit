@@ -35,6 +35,7 @@ const {
   mockSyncGitHubRepoDescription,
   mockUpdateVersionGeneric,
   mockValidatePluginRelease,
+  mockValidateProjectDeprecatedPluginRelease,
   mockValidateProjectObsidianLibFloor
 } = vi.hoisted(() => ({
   mockAnalyzePluginApiVersion: vi.fn(),
@@ -50,7 +51,12 @@ const {
   // eslint-disable-next-line unicorn/prefer-options-parameter -- Mirrors the generic `updateVersion`, whose positional signature every consumer calls.
   mockUpdateVersionGeneric: vi.fn<(versionUpdateType?: string, options?: GenericUpdateVersionOptions) => Promise<void>>(),
   mockValidatePluginRelease: vi.fn(),
+  mockValidateProjectDeprecatedPluginRelease: vi.fn(),
   mockValidateProjectObsidianLibFloor: vi.fn()
+}));
+
+vi.mock('./deprecated-plugin-release.ts', () => ({
+  validateProjectDeprecatedPluginRelease: mockValidateProjectDeprecatedPluginRelease
 }));
 
 vi.mock('./obsidian-lib-floor.ts', () => ({
@@ -108,6 +114,7 @@ beforeEach(() => {
   mockArchivePluginDemoVault.mockResolvedValue(null);
   mockValidatePluginRelease.mockResolvedValue([]);
   mockValidateProjectObsidianLibFloor.mockResolvedValue([]);
+  mockValidateProjectDeprecatedPluginRelease.mockResolvedValue([]);
   mockCp.mockResolvedValue(undefined);
   mockEditJson.mockImplementation(async (params: EditJsonParams<Record<string, string>>) => {
     await params.editFunction({ minAppVersion: '1.0.0', version: '1.0.0' });
@@ -277,6 +284,27 @@ describe('updateVersion', () => {
       await updateVersionInExtraFiles('1.2.3', { shouldRunReleaseChecks: false });
       expect(mockValidatePluginRelease).not.toHaveBeenCalled();
       expect(mockValidateProjectObsidianLibFloor).not.toHaveBeenCalled();
+      expect(mockValidateProjectDeprecatedPluginRelease).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deprecated plugin', () => {
+    it('should warn on warnings and stop on errors before the release', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(noop);
+      try {
+        mockValidateProjectDeprecatedPluginRelease.mockResolvedValue([{ level: 'warning', message: 'w', ruleId: 'r' }]);
+        await updateVersion('patch');
+        expect(warn).toHaveBeenCalledWith('warning: w (r)');
+        expect(mockUpdateVersionGeneric).toHaveBeenCalledTimes(1);
+
+        mockValidateProjectDeprecatedPluginRelease.mockResolvedValue([{ level: 'error', message: 'e', ruleId: 'deprecated-plugin-feat-release' }]);
+        await expect(updateVersion('minor')).rejects.toThrow(
+          'The deprecated-plugin check failed before the release. Fix this, or pass --no-release-checks to release anyway:\nerror: e (deprecated-plugin-feat-release)'
+        );
+        expect(mockUpdateVersionGeneric).toHaveBeenCalledTimes(1);
+      } finally {
+        warn.mockRestore();
+      }
     });
   });
 
