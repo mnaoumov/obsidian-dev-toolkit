@@ -42,6 +42,10 @@ vi.mock('./github-repo-description.ts', () => ({
   syncGitHubRepoDescription: vi.fn()
 }));
 
+vi.mock('./release-performance-check.ts', () => ({
+  runDesktopPerformanceBeforeRelease: vi.fn()
+}));
+
 vi.mock('@mnaoumov/typescript-dev-toolkit/root', () => ({
   resolvePathFromRootSafe: (params: ResolvePathFromRootSafeParams): string => join(state.rootFolder, params.path)
 }));

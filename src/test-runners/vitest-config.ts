@@ -267,9 +267,10 @@ export class ObsidianPluginVitestConfigContext {
    * may spend, this one IS a budget: `no-over-cap-wait-in-eval-in-obsidian` reads it for these files and
    * for no other.
    *
-   * No routine command runs them, but something does: a weekly sweep runs every plugin's
-   * `test:integration:desktop:performance`, which is also how to reach them by hand. Adding them to that
-   * aggregate is drift, not a gap to close.
+   * No routine command runs them, but two things do: a local release (`updateVersion`, through
+   * `release-performance-check.ts`) runs `test:integration:desktop:performance` before tagging when a desktop
+   * Obsidian is present, and a weekly sweep runs it in every plugin; the script is also how to reach them by hand.
+   * Adding them to that aggregate is drift, not a gap to close.
    */
   public readonly desktopPerformance: ObsidianPluginVitestProjectConfig = {
     environment: 'node',

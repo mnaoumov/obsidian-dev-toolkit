@@ -63,6 +63,7 @@ import {
   hasPluginCheckErrors,
   validatePluginRelease
 } from './plugin-release-checks.ts';
+import { runDesktopPerformanceBeforeRelease } from './release-performance-check.ts';
 
 /**
  * Type representing the structure of Obsidian's `desktop-releases.json` feed.
@@ -153,6 +154,16 @@ export interface UpdateVersionOptions extends GenericUpdateVersionOptions {
   readonly shouldPublishBeforePush?: boolean;
 
   /**
+   * Whether to run the plugin's `test:integration:desktop:performance` script once the gate has built the plugin,
+   * before the release commit and tag, and stop the release when it fails (`release-performance-check.ts`). It is
+   * skipped, with a line saying why, on CI, where no desktop Obsidian is found, and where the plugin has no such script
+   * or no `*.desktop-performance.integration.test.ts` suite.
+   *
+   * @default `true`
+   */
+  readonly shouldRunDesktopPerformanceTests?: boolean;
+
+  /**
    * Whether to run the community directory's manifest, tag and asset checks, and stop the release on an error.
    *
    * @default `true`
@@ -203,6 +214,7 @@ export async function copyUpdatedManifest(manifestFile: string = ObsidianPluginR
  * - `--api-version` — analyze unguarded API uses and stop the release when the minimum is below their floor.
  * - `--no-demo-vault` — skip archiving the plugin's demo vault (`demo-vault/`) as a release artifact.
  * - `--no-release-checks` — skip the community directory's manifest, tag and asset checks.
+ * - `--no-performance-tests` — skip the plugin's desktop performance suites.
  * - `--no-github-description` — do not set the `GitHub` repository description from `manifest.json` after publishing.
  *
  * @param $arguments - The command-line arguments to parse (typically `process.argv.slice(2)`).
@@ -219,6 +231,7 @@ export function parseVersionArguments($arguments: string[]): ParsedVersionArgume
       'min-app-version': { type: 'string' },
       'no-demo-vault': { type: 'boolean' },
       'no-github-description': { type: 'boolean' },
+      'no-performance-tests': { type: 'boolean' },
       'no-release-checks': { type: 'boolean' }
     }
   });
@@ -229,6 +242,7 @@ export function parseVersionArguments($arguments: string[]): ParsedVersionArgume
       minAppVersion: values['min-app-version'],
       shouldArchiveDemoVault: !(values['no-demo-vault'] ?? false),
       shouldCheckApiVersion: values['api-version'] ?? false,
+      shouldRunDesktopPerformanceTests: !(values['no-performance-tests'] ?? false),
       shouldRunReleaseChecks: !(values['no-release-checks'] ?? false),
       shouldSyncGitHubDescription: !(values['no-github-description'] ?? false)
     },
@@ -251,6 +265,7 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
     shouldArchiveDemoVault = true,
     shouldCheckApiVersion = false,
     shouldPublishBeforePush = true,
+    shouldRunDesktopPerformanceTests = true,
     shouldRunReleaseChecks = true,
     shouldSyncGitHubDescription = true,
     ...genericOptions
@@ -277,6 +292,10 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
     },
     shouldPublishBeforePush,
     async updateVersionInExtraFiles(newVersion: string): Promise<void> {
+      // Here, after the gate's build and before `manifest.json` is edited, since that edit makes the build stale.
+      if (shouldRunDesktopPerformanceTests) {
+        await runDesktopPerformanceBeforeRelease();
+      }
       await updateVersionInFilesForPlugin(newVersion, { minAppVersion, shouldCheckApiVersion });
       if (shouldRunReleaseChecks) {
         await assertPluginReleaseChecksPass(
