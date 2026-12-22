@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 16.5.0
+
+This release has 1 new feature and 1 documentation change.
+
+### New
+
+- **version:** refuse a feat release of a deprecated plugin
+
+### Documentation
+
+- note that the release preflight refuses an outdated `typescript-dev-toolkit`
+
 ## 16.4.0
 
 This release has 3 new features and 1 fix. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
