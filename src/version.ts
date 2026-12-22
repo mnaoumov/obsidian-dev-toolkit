@@ -17,7 +17,7 @@
  * release whose tag equals it, so the branch must never name a release that is not public yet.
  *
  * Once the release is published, the `GitHub` repository description is set from `manifest.json` `description`
- * (`github-repo-description.ts`), so a reworded plugin cannot leave it behind; a failure there is a warning.
+ * (`syncGitHubRepoDescription` from `@mnaoumov/typescript-dev-toolkit`), so a reworded plugin cannot leave it behind; a failure there is a warning.
  */
 
 import type {
@@ -26,6 +26,7 @@ import type {
 } from '@mnaoumov/typescript-dev-toolkit/version';
 
 import { readdirPosix } from '@mnaoumov/typescript-dev-toolkit/fs';
+import { syncGitHubRepoDescription } from '@mnaoumov/typescript-dev-toolkit/github-repo-description';
 import {
   editJson,
   readJson
@@ -54,7 +55,6 @@ import type { ValidatePluginReleaseOptions } from './plugin-release-checks.ts';
 
 import { archivePluginDemoVault } from './demo-vault.ts';
 import { validateProjectDeprecatedPluginRelease } from './deprecated-plugin-release.ts';
-import { syncGitHubRepoDescription } from './github-repo-description.ts';
 import { validateProjectObsidianLibFloor } from './obsidian-lib-floor.ts';
 import { ObsidianPluginRepoPaths } from './obsidian-plugin-repo-paths.ts';
 import { analyzePluginApiVersion } from './plugin-api-version-check.ts';
@@ -291,6 +291,8 @@ export async function updateVersion(versionUpdateType?: string, options: UpdateV
       }
     },
     shouldPublishBeforePush,
+    // The generic step reads `package.json`, which a plugin keeps `private`; the manifest half below is the plugin's.
+    shouldSyncGitHubDescription: false,
     async updateVersionInExtraFiles(newVersion: string): Promise<void> {
       // Here, after the gate's build and before `manifest.json` is edited, since that edit makes the build stale.
       if (shouldRunDesktopPerformanceTests) {

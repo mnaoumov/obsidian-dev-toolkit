@@ -73,7 +73,7 @@ vi.mock('./release-performance-check.ts', () => ({
   runDesktopPerformanceBeforeRelease: mockRunDesktopPerformanceBeforeRelease
 }));
 
-vi.mock('./github-repo-description.ts', () => ({
+vi.mock('@mnaoumov/typescript-dev-toolkit/github-repo-description', () => ({
   syncGitHubRepoDescription: mockSyncGitHubRepoDescription
 }));
 
@@ -398,6 +398,11 @@ describe('updateVersion', () => {
       mockReadJson.mockResolvedValue({ description: 'Renames notes.', minAppVersion: '1.0.0', version: '1.0.1' });
       await release();
       expect(mockSyncGitHubRepoDescription).toHaveBeenCalledWith({ description: 'Renames notes.' });
+    });
+
+    it('should never be set by the generic release from package.json', async () => {
+      const genericOptions = await captureGenericOptions('patch', { shouldSyncGitHubDescription: true });
+      expect(genericOptions.shouldSyncGitHubDescription).toBe(false);
     });
 
     it('should be left alone with no manifest description, a dry run, no release, or when told to', async () => {

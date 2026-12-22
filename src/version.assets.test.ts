@@ -38,7 +38,7 @@ const { mockUpdateVersionGeneric } = vi.hoisted(() => ({
   mockUpdateVersionGeneric: vi.fn<(versionUpdateType?: string, options?: GenericUpdateVersionOptions) => Promise<void>>()
 }));
 
-vi.mock('./github-repo-description.ts', () => ({
+vi.mock('@mnaoumov/typescript-dev-toolkit/github-repo-description', () => ({
   syncGitHubRepoDescription: vi.fn()
 }));
 
