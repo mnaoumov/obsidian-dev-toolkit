@@ -32,6 +32,7 @@ const {
   mockReadJson,
   mockResolvePathFromRootSafe,
   mockRm,
+  mockRunDesktopPerformanceBeforeRelease,
   mockSyncGitHubRepoDescription,
   mockUpdateVersionGeneric,
   mockValidatePluginRelease,
@@ -47,6 +48,7 @@ const {
   mockReadJson: vi.fn<(path: string) => Promise<unknown>>(),
   mockResolvePathFromRootSafe: vi.fn<(params: ResolvePathFromRootSafeParams) => string>(),
   mockRm: vi.fn(),
+  mockRunDesktopPerformanceBeforeRelease: vi.fn<() => Promise<void>>(),
   mockSyncGitHubRepoDescription: vi.fn(),
   // eslint-disable-next-line unicorn/prefer-options-parameter -- Mirrors the generic `updateVersion`, whose positional signature every consumer calls.
   mockUpdateVersionGeneric: vi.fn<(versionUpdateType?: string, options?: GenericUpdateVersionOptions) => Promise<void>>(),
@@ -65,6 +67,10 @@ vi.mock('./obsidian-lib-floor.ts', () => ({
 
 vi.mock('./plugin-api-version-check.ts', () => ({
   analyzePluginApiVersion: mockAnalyzePluginApiVersion
+}));
+
+vi.mock('./release-performance-check.ts', () => ({
+  runDesktopPerformanceBeforeRelease: mockRunDesktopPerformanceBeforeRelease
 }));
 
 vi.mock('./github-repo-description.ts', () => ({
@@ -200,6 +206,7 @@ describe('parseVersionArguments', () => {
       shouldRelease: true,
       shouldResume: false,
       shouldRunChecks: true,
+      shouldRunDesktopPerformanceTests: true,
       shouldRunReleaseChecks: true,
       shouldSyncGitHubDescription: true,
       shouldVerifyCommit: true
@@ -220,7 +227,8 @@ describe('parseVersionArguments', () => {
       '--no-issue-closing',
       '--no-release',
       '--no-release-checks',
-      '--no-github-description'
+      '--no-github-description',
+      '--no-performance-tests'
     ]);
     expect(versionUpdateType).toBe('patch');
     expect(options).toEqual({
@@ -237,6 +245,7 @@ describe('parseVersionArguments', () => {
       shouldRelease: false,
       shouldResume: false,
       shouldRunChecks: false,
+      shouldRunDesktopPerformanceTests: false,
       shouldRunReleaseChecks: false,
       shouldSyncGitHubDescription: false,
       shouldVerifyCommit: false
@@ -285,6 +294,31 @@ describe('updateVersion', () => {
       expect(mockValidatePluginRelease).not.toHaveBeenCalled();
       expect(mockValidateProjectObsidianLibFloor).not.toHaveBeenCalled();
       expect(mockValidateProjectDeprecatedPluginRelease).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('desktop performance suites', () => {
+    it('should run them before the manifest is edited', async () => {
+      stubDesktopReleasesFeed({ latestVersion: '1.9.0' });
+      mockRunDesktopPerformanceBeforeRelease.mockImplementation(async () => {
+        expect(mockEditJson).not.toHaveBeenCalled();
+        await noopAsync();
+      });
+      await updateVersionInExtraFiles('1.2.3');
+      expect(mockRunDesktopPerformanceBeforeRelease).toHaveBeenCalledTimes(1);
+      expect(mockEditJson).toHaveBeenCalled();
+    });
+
+    it('should stop the release when they fail', async () => {
+      mockRunDesktopPerformanceBeforeRelease.mockRejectedValue(new Error('budget exceeded'));
+      await expect(updateVersionInExtraFiles('1.2.3')).rejects.toThrow('budget exceeded');
+      expect(mockEditJson).not.toHaveBeenCalled();
+    });
+
+    it('should skip them when told to', async () => {
+      stubDesktopReleasesFeed({ latestVersion: '1.9.0' });
+      await updateVersionInExtraFiles('1.2.3', { shouldRunDesktopPerformanceTests: false });
+      expect(mockRunDesktopPerformanceBeforeRelease).not.toHaveBeenCalled();
     });
   });
 
