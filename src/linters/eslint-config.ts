@@ -534,6 +534,20 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A value to copy is shown with `CopyableValueComponent`, never in a read-only text box beside a copy button,
+       * which cuts a long value off. Tests are exempt: a fixture may build any control.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/no-read-only-copyable-text-input': 'error'
+      }
+    },
+    {
+      /*
        * The community directory scorecard reports a `createElement()` call on any object, while
        * `obsidianmd/prefer-create-el` skips one on a document whose window `obsidian.d.ts` types without Obsidian's
        * helpers (`el.ownerDocument.createElement('span')`). The rule leaves the global `document.createElement(tag)`
