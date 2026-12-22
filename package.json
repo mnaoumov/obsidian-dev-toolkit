@@ -301,6 +301,7 @@
     "glob": "^15.0.2",
     "js-yaml": "4.3.3",
     "katex": "^0.19.1",
+    "parse5": "^8.1.1",
     "smol-toml": "^1.9.1",
     "test-exclude": {
       "minimatch": "^11.0.8"

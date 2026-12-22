@@ -67,6 +67,13 @@
       "check": "npm view micromark-extension-math@latest dependencies.katex",
       "expect": "^0.16.0"
     },
+    "parse5": {
+      "section": "overrides",
+      "why": "GHSA-wp8c-jm64-5g84 (parse5 >=7.0.0 <8.1.1, denial of service, patched in 8.1.1): cheerio 1.2.0 under webdriverio (obsidian-integration-testing), jsdom 26 under jest-environment-jsdom and babel-plugin-jsx-dom-expressions under babel-preset-solid all declare parse5 ^7, so the override lifts every copy to 8.",
+      "check": "node -e \"process.stdout.write(JSON.parse(require('node:fs').readFileSync('node_modules/cheerio/package.json','utf8')).dependencies['parse5'])\"",
+      "expect": "^7.3.0",
+      "manualCheck": "Remove the override once cheerio, jsdom (under jest-environment-jsdom) and babel-plugin-jsx-dom-expressions take parse5 8, then reinstall and rerun npm run check:dependencies, the Jest integration test and npm run test:integration."
+    },
     "solid-js": {
       "section": "devDependencies",
       "why": "babel-preset-solid, which the solid build feature compiles with, declares peerOptional solid-js ^1.9.16, so the dev copy the solid feature fixture builds with stays on Solid 1. Move to a caret on the latest Solid when babel-preset-solid admits Solid 2.",
