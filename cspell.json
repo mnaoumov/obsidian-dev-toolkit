@@ -66,6 +66,7 @@
     "dirxname",
     "Dmitriy",
     "dmts",
+    "domutils",
     "dprint",
     "durationformat",
     "econtains",
@@ -327,6 +328,9 @@
     "Zipf",
     "Zippable",
     "Zname"
+  ],
+  "ignoreRegExpList": [
+    "/GHSA(-[0-9a-z]{4}){3}/g"
   ],
   "ignoreWords": [],
   "import": [],
