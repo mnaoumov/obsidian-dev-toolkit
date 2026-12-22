@@ -35,7 +35,7 @@ Each adapter gets there its own way, and each only when your configuration says 
 
 - `esbuild` sets `minifyWhitespace` and `minifySyntax`, never `minifyIdentifiers`;
 - `vite` hands `oxc` `{ codegen: true, compress: true, mangle: false }` as `build.rolldownOptions.output.minify`, unless you set `build.minify` or that option yourself;
-- `webpack` sets `optimization.minimizeOptions.javascript` to `terser`'s default `compress` plus `mangle: false`, unless you set `optimization.minimizer` or `optimization.minimizeOptions.javascript`;
+- `webpack` minifies JavaScript with `terser`, through the `terserMinify` of `minimizer-webpack-plugin` (a dependency of `webpack` itself), with `webpack`'s default `compress` plus `mangle: false`, and keeps `webpack`'s default minimizer for the CSS and HTML it minifies, unless you set `optimization.minimizer` or `optimization.minimizeOptions.javascript`. From 5.114, `webpack`'s default JavaScript minifier is its own, which miscompiled code in its first weeks, some of it silently and some into a bundle that throws at runtime, so the adapter keeps the minifier `webpack` used before. If you set `optimization.minimizeOptions.javascript`, your options go to `webpack`'s own minifier;
 - parcel minifies with its own `@parcel/optimizer-swc`, run with `mangle: false` in place of the JavaScript optimizers `@parcel/config-default` and your `.parcelrc` name; a `.terserrc` in the project is still read, and its `mangle` wins;
 - rollup minifies nothing by itself, so pass `mangle: false` (or your minifier's equivalent) to your minifier plugin, such as `@rollup/plugin-terser`.
 
@@ -49,7 +49,7 @@ How much larger `main.js` gets depends on how much of it is library code that sh
 | `Vue` | 63 508 | 121 624 | 65 549 | 123 094 | 92 702 | 207 976 |
 | `React` | 218 944 | 473 178 | 221 084 | 469 761 | 225 637 | 606 450 |
 
-`React` 19 ships its production build unminified, so its names make up most of the growth. To shorten names anyway, configure the minifier yourself: `build.minify: true` with `vite`, `optimization.minimizeOptions.javascript` with `webpack`, `{ "mangle": true }` in a `.terserrc` with parcel.
+`React` 19 ships its production build unminified, so its names make up most of the growth. To shorten names anyway, configure the minifier yourself: `build.minify: true` with `vite`, your own `optimization.minimizer` with `webpack` (a `minimizer-webpack-plugin` with `minify: MinimizerPlugin.terserMinify` keeps `terser`), `{ "mangle": true }` in a `.terserrc` with parcel.
 
 ## Line limit
 
