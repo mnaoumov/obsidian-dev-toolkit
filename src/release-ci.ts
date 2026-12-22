@@ -15,11 +15,10 @@
  */
 
 import { exec } from '@mnaoumov/typescript-dev-toolkit/exec';
+import { syncGitHubRepoDescription } from '@mnaoumov/typescript-dev-toolkit/github-repo-description';
 import { closeReleasedIssues } from '@mnaoumov/typescript-dev-toolkit/released-issues';
 import { sleep } from '@mnaoumov/typescript-lib/async';
 import process from 'node:process';
-
-import { syncGitHubRepoDescription } from './github-repo-description.ts';
 
 /**
  * The exit codes of {@link releaseOnCi}.

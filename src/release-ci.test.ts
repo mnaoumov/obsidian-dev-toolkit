@@ -1,4 +1,5 @@
 import { exec } from '@mnaoumov/typescript-dev-toolkit/exec';
+import { syncGitHubRepoDescription } from '@mnaoumov/typescript-dev-toolkit/github-repo-description';
 import { closeReleasedIssues } from '@mnaoumov/typescript-dev-toolkit/released-issues';
 import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
@@ -11,7 +12,6 @@ import {
   vi
 } from 'vitest';
 
-import { syncGitHubRepoDescription } from './github-repo-description.ts';
 import {
   releaseOnCi,
   ReleaseOnCiExitCode
@@ -19,7 +19,7 @@ import {
 
 vi.mock('@mnaoumov/typescript-dev-toolkit/exec', () => ({ exec: vi.fn() }));
 vi.mock('@mnaoumov/typescript-dev-toolkit/released-issues', () => ({ closeReleasedIssues: vi.fn() }));
-vi.mock('./github-repo-description.ts', () => ({ syncGitHubRepoDescription: vi.fn() }));
+vi.mock('@mnaoumov/typescript-dev-toolkit/github-repo-description', () => ({ syncGitHubRepoDescription: vi.fn() }));
 vi.mock('@mnaoumov/typescript-lib/async', () => ({ sleep: vi.fn(() => noopAsync()) }));
 
 // `exec` is overloaded and `vi.mocked` types its last overload, the detailed one; the module calls the string one.
