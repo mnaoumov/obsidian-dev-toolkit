@@ -27,6 +27,7 @@ import {
 } from 'vitest';
 
 import {
+  buildDemoVaultSidebar,
   generateDemoVaultDocs,
   planDemoVaultRoutes,
   toRelativeUrl
@@ -266,6 +267,58 @@ describe('generateDemoVaultDocs wikilink resolution', () => {
       '![Receipt](/obsidian-sample/vault-files/_assets/attachments/receipt.png) ![](/obsidian-sample/vault-files/_assets/images/photo.png) Hidden note'
     );
     expect(readFileSync(join(folder, 'public', 'vault-files', '_assets', 'attachments', 'receipt.png'), 'utf-8')).toBe('png');
+  });
+});
+
+describe('buildDemoVaultSidebar', () => {
+  it('should list every note in a vault folder, nested by folder, with the folder page first', () => {
+    const routes = planDemoVaultRoutes([
+      '00 Start.md',
+      '01 Feature.md',
+      'README.md',
+      '01 Where your code lives/10 Markdown links.md',
+      '01 Where your code lives/04 Relative path.md',
+      '01 Where your code lives/README.md',
+      '01 Where your code lives/Deep/Index.md',
+      '01 Where your code lives/Deep/Other.md',
+      'Topics/!.md',
+      'Topics/Central topic.md',
+      '02 What you can load/11 ECMAScript modules.md'
+    ], { basePath: BASE_PATH });
+
+    expect(buildDemoVaultSidebar(routes)).toEqual([
+      {
+        collapsed: true,
+        items: [
+          { label: 'Overview', slug: 'vault/where-your-code-lives/readme' },
+          { slug: 'vault/where-your-code-lives/relative-path' },
+          { slug: 'vault/where-your-code-lives/markdown-links' },
+          {
+            collapsed: true,
+            items: [
+              { label: 'Overview', slug: 'vault/where-your-code-lives/deep' },
+              { slug: 'vault/where-your-code-lives/deep/other' }
+            ],
+            label: 'Deep'
+          }
+        ],
+        label: 'Where your code lives'
+      },
+      {
+        collapsed: true,
+        items: [{ slug: 'vault/what-you-can-load/ecmascript-modules' }],
+        label: 'What you can load'
+      },
+      {
+        collapsed: true,
+        items: [{ label: 'Overview', slug: 'vault/topics' }, { slug: 'vault/topics/central-topic' }],
+        label: 'Topics'
+      }
+    ]);
+  });
+
+  it('should list nothing when every note sits at the vault root', () => {
+    expect(buildDemoVaultSidebar(planDemoVaultRoutes(['00 Start.md', '01 Feature.md'], { basePath: BASE_PATH }))).toEqual([]);
   });
 });
 

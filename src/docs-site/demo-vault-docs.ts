@@ -7,9 +7,9 @@
  * reader try it. This module turns the vault into Starlight content before `astro build` runs, so the site is never
  * written separately. The start note (`00 Start.md`) becomes the site's index, every other note at the vault root a
  * page of the sidebar's guides group, ordered by its leading number, and every note in a folder a page under
- * `vault/`, reachable through the links to it. The files the notes link or embed are copied into the site's public
- * folder. Each run rebuilds everything it owns: `index.md`, the guides folder and `vault/` under the content folder,
- * and `vault-files/` under the public one.
+ * `vault/`, listed in the sidebar by {@link buildDemoVaultSidebar}. The files the notes link or embed are copied into
+ * the site's public folder. Each run rebuilds everything it owns: `index.md`, the guides folder and `vault/` under the
+ * content folder, and `vault-files/` under the public one.
  */
 
 import {
@@ -40,6 +40,7 @@ import {
   DOCS_SITE_END_MARKER,
   DOCS_SITE_VAULT_ONLY_MARKER,
   findVaultOnlyText,
+  getNoteTitleFromPath,
   readDemoVaultNoteSettings,
   toRouteSegment
 } from './demo-vault-docs-markdown.ts';
@@ -62,6 +63,47 @@ export interface DemoVaultPageRoute {
    * The page's position in its sidebar group, or `null`.
    */
   readonly sidebarOrder: null | number;
+}
+
+/**
+ * A group of the sidebar: one folder of the vault.
+ */
+export interface DemoVaultSidebarGroup {
+  /**
+   * Whether the group starts collapsed. `Starlight` still opens the group holding the current page.
+   */
+  readonly collapsed: boolean;
+
+  /**
+   * The folder's pages, then its subfolders.
+   */
+  readonly items: readonly DemoVaultSidebarItem[];
+
+  /**
+   * The folder's name, without a leading number.
+   */
+  readonly label: string;
+}
+
+/**
+ * An item of the sidebar, in the shape `Starlight`'s `sidebar` option takes.
+ */
+export type DemoVaultSidebarItem = DemoVaultSidebarGroup | DemoVaultSidebarLink;
+
+/**
+ * A page of the sidebar, named by its content slug, so `Starlight` fails the build on a slug that names no page.
+ */
+export interface DemoVaultSidebarLink {
+  /**
+   * The link's label: `Overview` on a folder's page, whose title is usually the group's label again. Left out, it is
+   * the page title.
+   */
+  readonly label?: string;
+
+  /**
+   * The page's content slug, e.g. `vault/topics/central-topic`.
+   */
+  readonly slug: string;
 }
 
 /**
@@ -180,12 +222,64 @@ const VAULT_ONLY_FINDING_LABELS: Readonly<Record<VaultOnlyTextFinding['kind'], s
   'welcome': 'a welcome to the demo vault'
 };
 
+const FOLDER_PAGE_NOTE_NAME_REG_EXP = /^(?:index|readme)\.md$/i;
+const INDEX_OUTPUT_SUFFIX = '/index';
+const FOLDER_PAGE_LABEL = 'Overview';
+
 interface ResolveVaultPathParams {
   readonly isWikilink: boolean;
   readonly linkPath: string;
   readonly notePath: string;
   readonly vaultPaths: readonly string[];
   readonly vaultPathSet: ReadonlySet<string>;
+}
+
+interface SidebarFolder {
+  readonly folders: Map<string, SidebarFolder>;
+  readonly notes: SidebarNote[];
+}
+
+interface SidebarNote {
+  readonly fileName: string;
+  readonly slug: string;
+}
+
+/**
+ * Builds the sidebar entries of the notes in the vault's folders, which the guides group, generated from the guides
+ * folder, does not list.
+ *
+ * Each folder is a collapsed group labelled with its name without a leading number, nested as the folders are. A
+ * group lists its folder's page first (a folder note, an `Index.md` or a `README.md`), then its other notes by name,
+ * then its subfolders by name; the folder's page is labelled `Overview`. The start note and the vault-root notes are
+ * left out: the site title and the guides group link them.
+ *
+ * @param routes - Every note's route, by its vault path, as {@link planDemoVaultRoutes} returns them.
+ * @returns The sidebar items, empty when no note sits in a folder.
+ */
+export function buildDemoVaultSidebar(routes: ReadonlyMap<string, DemoVaultPageRoute>): DemoVaultSidebarItem[] {
+  const root: SidebarFolder = { folders: new Map(), notes: [] };
+  for (const [notePath, route] of routes) {
+    const segments = notePath.split('/');
+    const fileName = ensureNonNullable(segments.pop());
+    if (segments.length === 0) {
+      continue;
+    }
+
+    let folder = root;
+    for (const segment of segments) {
+      let child = folder.folders.get(segment);
+      if (child === undefined) {
+        child = { folders: new Map(), notes: [] };
+        folder.folders.set(segment, child);
+      }
+
+      folder = child;
+    }
+
+    folder.notes.push({ fileName, slug: toContentSlug(route.outputPath) });
+  }
+
+  return toSidebarItems(root);
 }
 
 /**
@@ -367,10 +461,18 @@ export function toRelativeUrl(fromRoute: string, toUrl: string): string {
   return `${prefix}${rest}${isFolder && rest !== '' ? '/' : ''}`;
 }
 
+function compareNames(left: string, right: string): number {
+  return left.localeCompare(right, 'en', { numeric: true });
+}
+
 function getEditUrl(editLinkBaseUrl: string, vaultRepositoryPath: string, notePath: string): string {
   const base = editLinkBaseUrl.endsWith('/') ? editLinkBaseUrl : `${editLinkBaseUrl}/`;
   const segments = [...toPosixPath(vaultRepositoryPath).split('/'), ...notePath.split('/')].filter((segment) => segment !== '' && segment !== '.');
   return `${base}${segments.map((segment) => encodeURIComponent(segment)).join('/')}`;
+}
+
+function isFolderPageNote(fileName: string): boolean {
+  return FOLDER_PAGE_NOTE_NAME_REG_EXP.test(fileName) || toRouteSegment(fileName.replace(/\.md$/i, '')) === '';
 }
 
 function isNotePath(path: string): boolean {
@@ -425,6 +527,12 @@ function resolveVaultPath(params: ResolveVaultPathParams): null | string {
   return byName[0] ?? null;
 }
 
+// `Starlight` names a content entry by its path without the extension, and an `index` file by its folder.
+function toContentSlug(outputPath: string): string {
+  const withoutExtension = outputPath.replace(/\.md$/, '');
+  return withoutExtension.endsWith(INDEX_OUTPUT_SUFFIX) ? withoutExtension.slice(0, -INDEX_OUTPUT_SUFFIX.length) : withoutExtension;
+}
+
 function toLinkTarget(
   targetPath: string,
   routes: ReadonlyMap<string, DemoVaultPageRoute>,
@@ -440,4 +548,13 @@ function toLinkTarget(
   const base = basePath.replace(/\/$/, '');
   const url = `${base}/${DEMO_VAULT_FILES_DIRECTORY}/${targetPath.split('/').map((segment) => encodeURIComponent(segment)).join('/')}`;
   return { embedUrl: url, kind: 'attachment', url };
+}
+
+function toSidebarItems(folder: SidebarFolder): DemoVaultSidebarItem[] {
+  const notes = [...folder.notes].sort((left, right) => Number(isFolderPageNote(right.fileName)) - Number(isFolderPageNote(left.fileName)) || compareNames(left.fileName, right.fileName));
+  const folders = [...folder.folders].sort(([left], [right]) => compareNames(left, right));
+  return [
+    ...notes.map((note): DemoVaultSidebarLink => isFolderPageNote(note.fileName) ? { label: FOLDER_PAGE_LABEL, slug: note.slug } : { slug: note.slug }),
+    ...folders.map(([name, child]): DemoVaultSidebarGroup => ({ collapsed: true, items: toSidebarItems(child), label: getNoteTitleFromPath(name) }))
+  ];
 }
