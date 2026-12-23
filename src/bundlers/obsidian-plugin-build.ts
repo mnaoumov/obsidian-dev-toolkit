@@ -28,6 +28,7 @@ import type { ObsidianRuntimeFloor } from '../obsidian-runtime.ts';
 
 import { ObsidianPluginRepoPaths } from '../obsidian-plugin-repo-paths.ts';
 import { DEFAULT_OBSIDIAN_PLUGIN_LINE_LIMIT } from './obsidian-plugin-line-limit.ts';
+import { OBSIDIAN_SYNC_STANDARD_FILE_SIZE_LIMIT_IN_BYTES } from './obsidian-plugin-release-file-size.ts';
 
 /**
  * Enumeration representing the build modes.
@@ -157,6 +158,11 @@ export interface ObsidianPluginBuildContext {
   readonly pluginName: string;
 
   /**
+   * The largest `main.js` or `styles.css` a production build may write, in bytes, or `false` to skip the check.
+   */
+  readonly releaseFileSizeLimitInBytes: false | number;
+
+  /**
    * How a development build is reloaded in Obsidian once it is deployed.
    */
   readonly reload: ObsidianPluginReload;
@@ -195,6 +201,18 @@ export interface ObsidianPluginDeploymentOptions {
    * the deployment with a warning that lists the vaults Obsidian knows.
    */
   readonly obsidianConfigFolder?: string;
+
+  /**
+   * The largest `main.js` or `styles.css` a production build may write, in bytes, or `false` to skip the check. A file
+   * over it fails the build, so a release, which builds first, never ships it.
+   *
+   * The default is the 5 MB file limit of Obsidian Sync Standard, counted as the community directory's release scanner
+   * counts it (5 × 1024 × 1024 bytes): a larger file never syncs to a Standard user's other devices, and the scanner
+   * warns about the release.
+   *
+   * @default `OBSIDIAN_SYNC_STANDARD_FILE_SIZE_LIMIT_IN_BYTES`
+   */
+  readonly releaseFileSizeLimitInBytes?: false | number;
 
   /**
    * How a development build is reloaded in Obsidian once it is copied into the vault. Defaults to
@@ -404,6 +422,7 @@ export async function resolveObsidianPluginBuildContext(params: ResolveObsidianP
     mainJsPath: join(distFolder, ObsidianPluginRepoPaths.MainJs),
     obsidianConfigFolder: params.obsidianConfigFolder ?? obsidianPluginBuilderEnv.OBSIDIAN_CONFIG_FOLDER ?? '',
     pluginName: packageJson.name ?? '(unknown)',
+    releaseFileSizeLimitInBytes: params.releaseFileSizeLimitInBytes ?? OBSIDIAN_SYNC_STANDARD_FILE_SIZE_LIMIT_IN_BYTES,
     reload: params.reload ?? 'hot-reload-plugin',
     ...(params.runtimeFloor !== undefined && { runtimeFloor: params.runtimeFloor }),
     shouldCheckMobileLoad: params.shouldCheckMobileLoad ?? true

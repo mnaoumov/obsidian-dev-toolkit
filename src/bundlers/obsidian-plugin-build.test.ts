@@ -277,9 +277,16 @@ if you want to view the source, please visit the github repository of this plugi
         mainJsPath: join(resolve(getRootFolder(), 'dist/build'), 'main.js'),
         obsidianConfigFolder: '',
         pluginName: 'my-plugin',
+        releaseFileSizeLimitInBytes: 5_242_880,
         reload: 'hot-reload-plugin',
         shouldCheckMobileLoad: true
       });
+    });
+    it('passes an explicit release file size limit to adapters, false included', async () => {
+      const limitedContext = await resolveObsidianPluginBuildContext({ mode: BuildMode.Production, releaseFileSizeLimitInBytes: 1024 });
+      const uncheckedContext = await resolveObsidianPluginBuildContext({ mode: BuildMode.Production, releaseFileSizeLimitInBytes: false });
+      expect(limitedContext.releaseFileSizeLimitInBytes).toBe(1024);
+      expect(uncheckedContext.releaseFileSizeLimitInBytes).toBe(false);
     });
     it('passes a turned-off mobile load check to adapters', async () => {
       const context = await resolveObsidianPluginBuildContext({ mode: BuildMode.Production, shouldCheckMobileLoad: false });

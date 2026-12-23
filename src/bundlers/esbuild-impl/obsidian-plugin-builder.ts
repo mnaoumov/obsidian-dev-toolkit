@@ -46,6 +46,7 @@ import {
   shouldPreserveSymlinks
 } from '../obsidian-plugin-build.ts';
 import { assertMainJsLoadsOnMobile } from '../obsidian-plugin-mobile-load-check.ts';
+import { assertReleaseFilesWithinSizeLimit } from '../obsidian-plugin-release-file-size.ts';
 import { copyToObsidianPluginsFolderPlugin } from './copy-to-obsidian-plugins-folder-plugin.ts';
 import {
   getEsbuildFeatureBuildOptions,
@@ -202,6 +203,11 @@ export async function buildObsidianPlugin(params: BuildObsidianPluginParams): Pr
      * shortened identifiers many times longer, and Obsidian opens two copies at startup (the vault file and
      * its `plugin-scripts` copy). Measured 2026-12-07 on a Windows 11 VM with `custom-attachment-location`
      * 17.5.0: about 1,000 ms of scanning per copy minified, about 70 ms with names kept, for a file 26% larger.
+     * The cost varies by bundle: `CodeScript Toolkit` 15.6.0 grew 42%, from 4,853,643 to 6,908,200 bytes, past the 5 MB
+     * file limit of Obsidian Sync Standard. `assertReleaseFilesWithinSizeLimit` now fails such a build. An over-limit
+     * bundle deliberately does NOT fall back to `minifyIdentifiers` on its own (decided 2026-12-22): the fallback would
+     * change the output's names and Defender cost silently at a size threshold, only this adapter could do it, and the
+     * one case found was fixed better by a lighter dependency. The failure names `minifyIdentifiers` as a last resort.
      * `platform: 'neutral'` never defined `process.env.NODE_ENV`, so dropping full `minify` changes no define.
      */
     minifySyntax: isProductionBuild,
@@ -232,6 +238,7 @@ export async function buildObsidianPlugin(params: BuildObsidianPluginParams): Pr
   const esbuildContext = await context(buildOptions);
   const result = await invokeEsbuild(esbuildContext, isProductionBuild);
   // Runs once the bundle is written; a development build is never checked.
+  await assertReleaseFilesWithinSizeLimit(buildContext);
   await assertMainJsLoadsOnMobile(buildContext);
   if (!isProductionBuild) {
     watchNodeModulesAndRestart(params, esbuildContext);

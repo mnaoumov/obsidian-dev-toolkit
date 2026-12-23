@@ -52,6 +52,7 @@ import {
 } from './obsidian-plugin-features.ts';
 import { limitMainJsLineLength } from './obsidian-plugin-line-limit.ts';
 import { assertMainJsLoadsOnMobile } from './obsidian-plugin-mobile-load-check.ts';
+import { assertReleaseFilesWithinSizeLimit } from './obsidian-plugin-release-file-size.ts';
 import { deployToObsidianPluginsFolder } from './obsidian-plugins-folder-deployment.ts';
 
 /**
@@ -270,6 +271,7 @@ export class ObsidianPluginWebpackPlugin implements WebpackPluginInstance {
       // The minimizer, `terser` by default, writes a bundle on a few long lines, so it is re-printed onto shorter ones.
       await limitMainJsLineLength(buildContext);
       await completeObsidianPluginDistFolder(buildContext);
+      await assertReleaseFilesWithinSizeLimit(buildContext);
       await assertMainJsLoadsOnMobile(buildContext);
       await deployToObsidianPluginsFolder(buildContext);
     });
