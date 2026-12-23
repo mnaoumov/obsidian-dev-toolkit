@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 18.0.0
+
+This release has 1 breaking change and 1 fix.
+
+### Breaking changes
+
+- **bundlers:** fail a production build whose release files pass the 5 MB Sync limit
+
+### Fixed
+
+- **workflows:** give the release script of the `prepare` job a `GH_TOKEN`
+
 ## 17.0.0
 
 This release has 2 breaking changes, 5 new features, 1 fix and 1 documentation change. 3 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
