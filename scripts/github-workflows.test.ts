@@ -58,6 +58,7 @@ interface WorkflowInput {
 }
 
 interface WorkflowJob {
+  readonly 'env'?: Record<string, string>;
   readonly 'if'?: string;
   readonly 'needs'?: string | string[];
   readonly 'permissions'?: Record<string, string>;
@@ -400,6 +401,15 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
 
   // Each case spawns a few git processes, which take seconds on Windows.
   describe('Make the release commit', { timeout: GIT_TIMEOUT_IN_MILLISECONDS }, () => {
+    it('should be the one step of its job that gets the token, which the release script reads the merged pull requests with', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const prepare = release.jobs['prepare'];
+      const stepsWithToken = prepare?.steps.filter((step) => Object.values(step.env ?? {}).some((value) => value.includes('github.token'))) ?? [];
+      expect(stepsWithToken.map((step) => step.name)).toEqual(['Make the release commit']);
+      expect(stepsWithToken[0]?.env?.['GH_TOKEN']).toMatch(/^\$\{\{ github\.token \}\}$/);
+      expect(prepare?.env).not.toHaveProperty('GH_TOKEN');
+    });
+
     async function makeReleaseCommit(env: Record<string, string>, scripts: Record<string, string>): Promise<StepResult> {
       const release = await readWorkflow('obsidian-plugin-release.yml');
       await writeFile(join(folder, 'package.json'), JSON.stringify({ scripts }));
