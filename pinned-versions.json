@@ -26,13 +26,6 @@
       "check": "npm view babel-preset-solid@latest peerDependencies.@babel/core",
       "expect": "^7.0.0"
     },
-    "dprint": {
-      "section": "devDependencies",
-      "why": "Held at 0.66.3, the exact dprint @mnaoumov/typescript-dev-toolkit 15.5.0 depends on, which this repository's own dprint must equal, or a second copy is nested under the toolkit. The hold began with GHSA-fxr8-mv7q-6p94 (critical, 2026-12-21: malware in the @dprint/darwin-x64 0.67.1 binary, which npm has since removed). dprint 0.67.2 is out and the advisory names only 0.67.1 (re-examined 2026-12-22), so what holds this pin now is the toolkit's own exact dprint.",
-      "check": "npm view @mnaoumov/typescript-dev-toolkit@latest dependencies.dprint",
-      "expect": "0.66.3",
-      "manualCheck": "When @mnaoumov/typescript-dev-toolkit moves its dprint, check that no advisory covers that version (`npm audit` passes on it), then move this dependency to the same version (a caret if the toolkit takes one), update or drop this entry, and re-run `npm run format:check`."
-    },
     "eslint-plugin-n": {
       "section": "overrides",
       "why": "Clears GHSA-g3hv-75wg-m249 on the minimatch 9 that eslint-plugin-n 17.10.3 nests: @microsoft/eslint-plugin-sdl 1.1.0, under eslint-plugin-obsidianmd 0.6.0, exact-pins eslint-plugin-n 17.10.3, while eslint-plugin-n 18 has no minimatch dependency. @mnaoumov/typescript-dev-toolkit already takes eslint-plugin-n 18, so the override only lifts the sdl copy onto the same major. Caret because it is an advisory floor.",
@@ -107,13 +100,6 @@
       "check": "node -e \"process.stdout.write(JSON.parse(require('node:fs').readFileSync('node_modules/test-exclude/package.json','utf8')).dependencies['minimatch'])\"",
       "expect": "^10.2.2",
       "manualCheck": "Remove the override when test-exclude admits minimatch >=11.0.1, then reinstall and rerun npm audit and the jest integration test."
-    },
-    "ts-morph": {
-      "section": "devDependencies",
-      "why": "ts-morph 29 is out, but @mnaoumov/typescript-dev-toolkit 15.5.0 declares peerOptional ts-morph ^28.0.0, so npm refuses the tree on 29 (seen by the 2026-12-22 dependency sweep). Held on 28.0.0, the newest 28.x.",
-      "check": "npm view @mnaoumov/typescript-dev-toolkit@latest peerDependencies.ts-morph",
-      "expect": "^28.0.0",
-      "manualCheck": "When @mnaoumov/typescript-dev-toolkit admits ts-morph 29, move to a caret on the latest ts-morph, drop this entry, and rerun the gate."
     },
     "typedoc": {
       "section": "overrides",
