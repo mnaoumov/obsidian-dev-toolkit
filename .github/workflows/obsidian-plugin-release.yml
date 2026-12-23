@@ -83,7 +83,12 @@ name: Obsidian Plugin Release
 # Plugin code runs only in jobs with `contents: read` alone and a checkout that keeps no credentials: `gate` (the gate
 # and the integration tests), `android` (the Android integration tests), `prepare` (the release script, whose commit and
 # tag leave as a `git bundle` artifact) and `build` (the install, the build, the demo vault archive, whose assets and
-# notes leave as an artifact). The jobs that hold the caller's write token run no checkout and no plugin code:
+# notes leave as an artifact). In `prepare` the release script gets that read-only token as `GH_TOKEN`, on its own step
+# alone, because it lists the repository's merged pull requests to credit their authors in the changelog. A public
+# repository's pull requests need no grant. A private one's need `pull-requests: read`, which `prepare` cannot ask for
+# without failing every caller that does not grant it, so bump mode cannot release a plugin from a private repository
+# with `@mnaoumov/typescript-dev-toolkit` 15.7.0 or later: release such a plugin with `npm run release`, where `gh` is
+# signed in. The jobs that hold the caller's write token run no checkout and no plugin code:
 # `push-tag` refuses the bundle unless its commit's only parent is the gated commit, it changes nothing but the version files, and the default branch has not moved, and
 # then pushes the tag; `release` attests the files it received and publishes them, and is the one job that holds the
 # signing identity; `publish-branch` fast-forwards the default branch to the release commit; `pages` starts the
@@ -565,6 +570,8 @@ jobs:
           BUMP: ${{ inputs.bump }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           DRY_RUN: ${{ inputs.dry-run }}
+          # The release script lists the merged pull requests with `gh` to credit their authors. The token only reads.
+          GH_TOKEN: ${{ github.token }}
           PACKAGE_MANAGER: ${{ inputs.package-manager }}
           RUN: ${{ steps.settings.outputs.run }}
         run: |
