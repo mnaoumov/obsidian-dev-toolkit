@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## 17.0.0
+
+This release has 2 breaking changes, 5 new features, 1 fix and 1 documentation change. 3 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Breaking changes
+
+- **eslint-config:** skip serialized Obsidian callbacks in prefer-noop-async
+- **version:** set the `GitHub` description through `typescript-dev-toolkit`'s helper
+
+### New
+
+- **plugin-readme-shape:** require the rebranding notice in a renamed README
+- **eslint-config:** report dispatch inputs passed to reusable workflows under other triggers
+- add `no-read-only-copyable-text-input` lint rule
+- **docs-site:** list every vault folder page in the plugin site sidebar
+- **version:** run the desktop performance suites before a local release
+
+### Fixed
+
+- **bundlers:** minify with `terser` while `webpack`'s own minifier miscompiles
+
+### Documentation
+
+- **changelog:** credit the authors of merged pull requests
+
 ## 16.5.0
 
 This release has 1 new feature and 1 documentation change.
