@@ -137,7 +137,7 @@ This release has 3 new features, 2 fixes and 1 improvement. 2 maintenance commit
 
 ### Improved
 
-- **bundlers:** keep identifier names in production builds
+- **bundlers:** keep identifier names in production builds ([#1](https://github.com/mnaoumov/obsidian-dev-toolkit/pull/1), thanks @Comprehensive-Jason)
 
 ## 15.0.0
 
