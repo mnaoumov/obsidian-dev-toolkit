@@ -152,6 +152,10 @@ describe('the parcel adapter builds a bun project below a folder with the lockfi
     const fixtureFolder = join(outerFolder, 'plugin');
     renameSync(createFixtureFolder('svelte'), fixtureFolder);
     writeFileSync(join(fixtureFolder, 'bun.lock'), '');
+    // The build runs the project's scripts with the package manager its lockfile names, and CI has no Bun.
+    const packageJsonPath = join(fixtureFolder, 'package.json');
+    const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf-8')) as object;
+    writeFileSync(packageJsonPath, JSON.stringify({ ...packageJson, scripts: {} }));
 
     expect(readdirSync(buildFixture(fixtureFolder, 'parcel', false)).sort()).toEqual(['main.js', 'manifest.json']);
   }, BUILD_TIMEOUT_IN_MILLISECONDS);
