@@ -670,6 +670,21 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A plugin names its GitHub repository in `getGitHubRepo()`, and `PluginBase` from `@mnaoumov/obsidian-lib`
+       * registers `Report a bug`, `Request a feature` and `Start a discussion`; none of the three handlers is created by
+       * hand. The rule does nothing outside a plugin or in a deprecated one. Tests are exempt.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/community-commands-from-plugin-base': 'error'
+      }
+    },
+    {
+      /*
        * A member read off the bare global `window` reads the MAIN window, never the popout the code may run for, so it
        * is pointed to `activeWindow`. A binding named `window` in the file, the timers, `open` and the listener methods
        * are left alone. Tests are exempt: they run outside a popout.
