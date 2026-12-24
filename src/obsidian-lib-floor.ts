@@ -50,8 +50,8 @@ export interface ObsidianLibFloor {
  * The floor. Raise it, with its reason, when a later `obsidian-lib` fixes a defect of the same weight.
  */
 export const OBSIDIAN_LIB_FLOOR: ObsidianLibFloor = {
-  reason: 'below it, ensureMetadataCacheReady waits on metadataCache.onCleanCache alone, which returns at once before Obsidian has queued its start-up parse work, so a plugin\'s whole-vault start-up pass runs during indexing',
-  version: '13.2.0'
+  reason: 'below it, a data.json that cannot be read (locked by a sync tool or an antivirus, access denied, a busy vault) is taken for a missing one, so a plugin can save its defaults over the user\'s settings',
+  version: '15.0.0'
 };
 
 /**

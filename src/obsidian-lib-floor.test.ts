@@ -60,14 +60,14 @@ describe('validateObsidianLibFloor', () => {
 
   it('should pass at and above the floor', () => {
     expect(validateObsidianLibFloor(OBSIDIAN_LIB_FLOOR.version)).toEqual([]);
-    expect(validateObsidianLibFloor('14.0.0')).toEqual([]);
+    expect(validateObsidianLibFloor('15.0.1')).toEqual([]);
   });
 
   it('should fail below the floor, naming the floor, the version, the reason and the fix', () => {
-    const [finding] = validateObsidianLibFloor('13.1.9');
+    const [finding] = validateObsidianLibFloor('14.1.0');
     expect(finding?.level).toBe('error');
     expect(finding?.ruleId).toBe('obsidian-lib-below-floor');
-    expect(finding?.message).toContain('@mnaoumov/obsidian-lib 13.1.9');
+    expect(finding?.message).toContain('@mnaoumov/obsidian-lib 14.1.0');
     expect(finding?.message).toContain(`the floor ${OBSIDIAN_LIB_FLOOR.version}`);
     expect(finding?.message).toContain(OBSIDIAN_LIB_FLOOR.reason);
     expect(finding?.message).toContain('npm update @mnaoumov/obsidian-lib');
@@ -97,13 +97,13 @@ describe('validateProjectObsidianLibFloor', () => {
     await copyFile(join(FIXTURES_FOLDER, name, 'fixture-package-lock.json'), join(temporaryFolder, 'package-lock.json'));
   }
 
-  it('should fail the fixture whose lock holds 13.1.x', async () => {
+  it('should fail the fixture whose lock holds 14.1.0', async () => {
     await useFixture('failing');
     const findings = await validateProjectObsidianLibFloor({ rootFolder: temporaryFolder });
     expect(findings).toEqual([expect.objectContaining({ level: 'error', ruleId: 'obsidian-lib-below-floor' })]);
   });
 
-  it('should pass the fixture whose lock holds 13.2.0', async () => {
+  it('should pass the fixture whose lock holds 15.0.0', async () => {
     await useFixture('passing');
     expect(await validateProjectObsidianLibFloor({ rootFolder: temporaryFolder })).toEqual([]);
   });
