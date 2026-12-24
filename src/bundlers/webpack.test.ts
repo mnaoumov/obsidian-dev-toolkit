@@ -1,13 +1,13 @@
 import type { WebpackPluginInstance } from 'webpack';
 
 import { parse } from 'acorn';
-import { createRequire } from 'node:module';
 import {
   describe,
   expect,
   it,
   vi
 } from 'vitest';
+import webpack from 'webpack';
 
 import { BuildMode } from './obsidian-plugin-build.ts';
 import {
@@ -186,14 +186,14 @@ describe('webpack', () => {
     if (typeof javascriptOptions !== 'object') {
       throw new TypeError('applyWebpackMinimizeDefaults set no JavaScript minimizer options.');
     }
-    const code = await minify(createRequire(import.meta.url)('webpack/lib/javascript/jsMinify') as Minify, javascriptOptions);
+    const code = await minify(webpack.javascript.jsMinify, javascriptOptions);
     expect(() => parse(code, { ecmaVersion: 'latest' })).not.toThrow();
   });
 
   // The control: when this starts failing, webpack fixed this miscompile, and whether its own minifier has settled
   // Enough to drop the terser default is worth asking again.
   it('needs terser: webpack\'s own minifier at ES2020 writes an invalid bundle from a lowered `??=`', async () => {
-    const code = await minify(createRequire(import.meta.url)('webpack/lib/javascript/jsMinify') as Minify, { compress: { passes: 2 }, ecma: 2020, mangle: false });
+    const code = await minify(webpack.javascript.jsMinify, { compress: { passes: 2 }, ecma: 2020, mangle: false });
     expect(() => parse(code, { ecmaVersion: 'latest' })).toThrow();
   });
 

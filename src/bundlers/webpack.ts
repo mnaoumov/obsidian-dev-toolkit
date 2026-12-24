@@ -171,7 +171,7 @@ interface UnpluginVueWebpackModule {
 const PLUGIN_NAME = 'ObsidianPluginWebpackPlugin';
 // The `compress.passes` webpack itself gives `terser` when nobody configured it.
 const TERSER_COMPRESS_PASSES = 2;
-// Webpack 5.114's own minifier (`webpack/lib/javascript/jsMinify`) compresses `a != null ? a : a = b`, what a lowered
+// Webpack 5.114's own minifier (`webpack.javascript.jsMinify`) compresses `a != null ? a : a = b`, what a lowered
 // `a ??= b` is, into the invalid `a??a=b` when it may use ES2020 syntax. ES2017 keeps every ES2020 rewrite out of its
 // Output. Only the fallback, when `terser` cannot be reached through webpack, hands that minifier anything.
 const WEBPACK_MINIFIER_ECMA = 2017;
