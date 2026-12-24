@@ -12,6 +12,7 @@ import {
 import {
   communityCommandsFromPluginBase,
   HAND_REGISTERED_MESSAGE_ID,
+  MISSING_COMMAND_HANDLER_COMPONENT_MESSAGE_ID,
   MISSING_REPO_MESSAGE_ID
 } from './community-commands-from-plugin-base.ts';
 
@@ -23,6 +24,8 @@ const FIXTURES_FOLDER = join(import.meta.dirname, '..', '..', '..', 'test-fixtur
 const FAILING_PLUGIN_FILE = join(FIXTURES_FOLDER, 'failing', 'src', 'plugin.ts');
 const PASSING_PLUGIN_FILE = join(FIXTURES_FOLDER, 'passing', 'src', 'plugin.ts');
 const DEPRECATED_PLUGIN_FILE = join(FIXTURES_FOLDER, 'deprecated', 'src', 'plugin.ts');
+const NO_FORM_PLUGIN_FILE = join(FIXTURES_FOLDER, 'no-form', 'src', 'plugin.ts');
+const OLD_LIB_PLUGIN_FILE = join(FIXTURES_FOLDER, 'old-lib', 'src', 'plugin.ts');
 const NO_PLUGIN_FILE = join(FIXTURES_FOLDER, 'no-plugin.ts');
 
 const ruleTester = new RuleTester();
@@ -33,7 +36,7 @@ ruleTester.run('community-commands-from-plugin-base', toRuleTesterModule(communi
       code: readFileSync(FAILING_PLUGIN_FILE, 'utf-8'),
       errors: [
         { messageId: MISSING_REPO_MESSAGE_ID },
-        { data: { name: 'OpenBugReportCommandHandler' }, messageId: HAND_REGISTERED_MESSAGE_ID }
+        { data: { name: 'OpenBugReportCommandHandler', turnOffMethodName: 'hasBugReportForm' }, messageId: HAND_REGISTERED_MESSAGE_ID }
       ],
       filename: FAILING_PLUGIN_FILE,
       name: 'the failing fixture: the bug command alone, registered by hand'
@@ -42,15 +45,36 @@ ruleTester.run('community-commands-from-plugin-base', toRuleTesterModule(communi
       code: dedent`
         import { OpenFeatureRequestCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-feature-request-command-handler';
         import { OpenDiscussionCommandHandler as Discussion } from '@mnaoumov/obsidian-lib/command-handlers/open-discussion-command-handler';
-        new OpenFeatureRequestCommandHandler(params);
-        new Discussion(params);
+        import * as lib from '@mnaoumov/obsidian-lib/plugin/plugin';
+        export class Plugin extends lib.PluginBase {
+          protected override getGitHubRepo(): string { return 'owner/repo'; }
+          protected override onloadImpl(): void {
+            new OpenFeatureRequestCommandHandler(params);
+            new Discussion(params);
+          }
+        }
       `,
       errors: [
-        { data: { name: 'OpenFeatureRequestCommandHandler' }, messageId: HAND_REGISTERED_MESSAGE_ID },
-        { data: { name: 'OpenDiscussionCommandHandler' }, messageId: HAND_REGISTERED_MESSAGE_ID }
+        { data: { name: 'OpenFeatureRequestCommandHandler', turnOffMethodName: 'hasFeatureRequestForm' }, messageId: HAND_REGISTERED_MESSAGE_ID },
+        { data: { name: 'OpenDiscussionCommandHandler', turnOffMethodName: 'hasDiscussions' }, messageId: HAND_REGISTERED_MESSAGE_ID }
       ],
+      filename: NO_FORM_PLUGIN_FILE,
+      name: 'the other two handlers beside a named repository, one under another local name'
+    },
+    {
+      code: dedent`
+        import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
+        import { PluginBase } from '@mnaoumov/obsidian-lib/plugin/plugin';
+        export class Plugin extends PluginBase {
+          protected override getGitHubRepo(): string { return 'owner/repo'; }
+          protected override onloadImpl(): void {
+            new PluginSettingsTabComponent({ 'other-key': 1, plugin: this });
+          }
+        }
+      `,
+      errors: [{ messageId: MISSING_COMMAND_HANDLER_COMPONENT_MESSAGE_ID }],
       filename: PASSING_PLUGIN_FILE,
-      name: 'the other two handlers, one under another local name'
+      name: 'a settings tab with no commandHandlerComponent'
     },
     {
       code: dedent`
@@ -80,6 +104,36 @@ ruleTester.run('community-commands-from-plugin-base', toRuleTesterModule(communi
       code: readFileSync(FAILING_PLUGIN_FILE, 'utf-8'),
       filename: NO_PLUGIN_FILE,
       name: 'a file in no plugin'
+    },
+    {
+      code: readFileSync(NO_FORM_PLUGIN_FILE, 'utf-8'),
+      filename: NO_FORM_PLUGIN_FILE,
+      name: 'a plugin with no bug-report form'
+    },
+    {
+      code: readFileSync(OLD_LIB_PLUGIN_FILE, 'utf-8'),
+      filename: OLD_LIB_PLUGIN_FILE,
+      name: 'a plugin on an older library'
+    },
+    {
+      code: dedent`
+        import defaultExport from '@mnaoumov/obsidian-lib/default-export';
+        import { OpenDiscussionCommandHandler } from '@mnaoumov/obsidian-lib/command-handlers/open-discussion-command-handler';
+        import { PluginSettingsTabComponent } from '@mnaoumov/obsidian-lib/components/plugin-settings-tab-component';
+        import { PluginBase } from '@mnaoumov/obsidian-lib/plugin/plugin';
+        export class Plugin extends PluginBase {
+          protected override getGitHubRepo(): string { return 'owner/repo'; }
+          protected override hasDiscussions(): boolean { return false; }
+          protected override onloadImpl(): void {
+            new OpenDiscussionCommandHandler({ category: 'ideas' });
+            new PluginSettingsTabComponent({ ...this.params });
+            new PluginSettingsTabComponent(this.params);
+            new Map();
+          }
+        }
+      `,
+      filename: PASSING_PLUGIN_FILE,
+      name: 'a handler of its own in place of the one turned off, and tab parameters written elsewhere'
     },
     {
       code: dedent`

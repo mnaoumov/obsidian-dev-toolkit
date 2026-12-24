@@ -1,0 +1,9 @@
+{
+  "id": "sample",
+  "name": "Readable Values",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.7",
+  "description": "Shows values in a readable form.",
+  "author": "mnaoumov",
+  "isDesktopOnly": false
+}
