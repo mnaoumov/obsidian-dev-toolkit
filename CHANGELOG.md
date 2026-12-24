@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 19.3.0
+
+This release has 2 new features. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- **eslint-config:** ask for the switches that hide the community commands
+- **eslint-config:** require a plugin to take its community commands from `PluginBase`
+
 ## 19.2.0
 
 This release has 1 new feature and 2 fixes. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
