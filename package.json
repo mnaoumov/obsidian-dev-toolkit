@@ -372,7 +372,7 @@
     "dedent": "^1.7.2",
     "dprint": "^0.67.2",
     "esbuild-loader": "^4.5.0",
-    "eslint-plugin-jsdoc": "^65.9.3",
+    "eslint-plugin-jsdoc": "^65.10.0",
     "eslint-plugin-tsdoc": "^0.5.4",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
