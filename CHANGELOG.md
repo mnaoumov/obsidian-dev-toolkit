@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## 19.1.0
+
+This release has 2 new features.
+
+### New
+
+- **version:** refuse a plugin release bundling `@mnaoumov/obsidian-lib` below 15.0.0
+- **deps:** accept @mnaoumov/obsidian-lib 15 as a peer
+
 ## 19.0.0
 
 This release has 1 breaking change.
