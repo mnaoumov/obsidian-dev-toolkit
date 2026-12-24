@@ -51,6 +51,29 @@ describe('tool-name-as-code', () => {
   });
 
   it.each([
+    [
+      '- **stall-capture:** load node:os and node:path in a method that opens on the desktop guard',
+      '- **stall-capture:** load `node:os` and `node:path` in a method that opens on the desktop guard'
+    ],
+    ['Read it with node:fs/promises.', 'Read it with `node:fs/promises`.'],
+    ['Alias npm:package, or npm:@scope/some-package@1.2.3, to it.', 'Alias `npm:package`, or `npm:@scope/some-package@1.2.3`, to it.'],
+    ['Run npm run lint:md, then pnpm run test:unit:fast.', 'Run `npm run lint:md`, then `pnpm run test:unit:fast`.'],
+    ['Then npm run build now.', 'Then `npm` run build now.'],
+    ['Two runtimes for node: message and Vite: the rest, and npm:', 'Two runtimes for `node`: message and `Vite`: the rest, and `npm`:']
+  ])('should mark a specifier whole, and a name before an ordinary colon alone, in %s', async (markdown, expected) => {
+    expect(await fixMarkdown(markdown)).toBe(expected);
+    expect(await fixMarkdown(expected)).toBe(expected);
+  });
+
+  it('should leave a script run alone when its package manager is excluded', async () => {
+    const errors = await lintMarkdown('Run npm run lint:md with node:os.', { excludedToolNames: ['bun', 'npm', 'pnpm', 'yarn'] });
+    expect(errors.map((error) => error.errorDetail)).toEqual(['Wrap `node:os` in backticks']);
+  });
+
+  it.each([
+    ['a specifier in backticks', 'Load `node:os` and `node:fs/promises`, and run `npm run lint:md`.'],
+    ['a name that ends another specifier', 'See build:esbuild and lint:eslint.'],
+    ['a specifier that runs on', 'See node:os/ and node:fs- here.'],
     ['front matter', '---\ndescription: npm needs a separator.\n---\n'],
     ['an ATX heading', '## Using npm with Vite\n'],
     ['a setext heading', 'Using npm\n========\n'],

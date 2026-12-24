@@ -47,13 +47,18 @@ describe('findPluginNameMatches', () => {
     ['in a kebab-case identifier', 'obsidian-Dataview Dataview-plugin'],
     ['in a code span', '`Dataview`'],
     ['in a path', 'src/Dataview Dataview/x'],
-    ['in a member access', 'app.Dataview Dataview.api']
+    ['in a member access', 'app.Dataview Dataview.api'],
+    ['in a specifier', 'plugin:Dataview Dataview:refresh']
   ])('should skip a name %s', (_label, text) => {
     expect(findPluginNameMatches(text, names)).toEqual([]);
   });
 
   it('should match a name before punctuation that ends a sentence', () => {
     expect(findPluginNameMatches('See Dataview. Then Dataview/, and Dataview\'s API.', names).map((match) => match.index)).toEqual([4, 19, 34]);
+  });
+
+  it('should match a name before an ordinary colon', () => {
+    expect(findPluginNameMatches('Dataview: a query plugin. See: Dataview', names).map((match) => match.index)).toEqual([0, 31]);
   });
 
   it('should skip a name overlapping an excluded range', () => {
