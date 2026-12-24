@@ -98,9 +98,15 @@ export interface StartFilmParams {
  * Records one film. Get one from {@link startFilm}.
  */
 export class FilmRecorder {
+  /**
+   * The film's folder.
+   */
+  public readonly folder: string;
+
   private readonly captions: string[] = [];
   private readonly frames: FilmFrame[] = [];
   private isFinished = false;
+  private readonly params: StartFilmParams;
   private size: null | PngSize = null;
 
   /**
@@ -109,7 +115,11 @@ export class FilmRecorder {
    * @param folder - The film's folder.
    * @param params - The film's parameters.
    */
-  public constructor(public readonly folder: string, private readonly params: StartFilmParams) {}
+  // eslint-disable-next-line typescript-dev-toolkit/params-options-name-match -- The recorder keeps the parameters of `startFilm`, which creates it.
+  public constructor(folder: string, params: StartFilmParams) {
+    this.folder = folder;
+    this.params = params;
+  }
 
   /**
    * Marks the film complete, so `encode-demo-films` encodes it.

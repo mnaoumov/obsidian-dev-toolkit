@@ -78,39 +78,39 @@ describe('validateProjectBuildScript', () => {
   it('should warn when no directory build script exists, also for an invalid package.json or scripts', async () => {
     expect(await findingsFor(undefined)).toEqual(['warning:build-script-missing']);
     expect(await findingsFor('nope')).toEqual(['warning:build-script-missing']);
-    expect(await findingsFor({ build: 1, dev: 'jiti scripts/dev.ts' })).toEqual(['warning:build-script-missing']);
+    expect(await findingsFor({ build: 1, dev: 'node scripts/dev.ts' })).toEqual(['warning:build-script-missing']);
     expect(await findingsForPackageJson('{ not json')).toEqual(['warning:build-script-missing']);
     expect(await findingsForPackageJson('null')).toEqual(['warning:build-script-missing']);
   });
 
   it('should accept a script file that calls the toolkit build', async () => {
-    expect(await findingsFor({ build: 'jiti scripts/build.ts' }, { 'scripts/build.ts': ESBUILD_SCRIPT })).toEqual([]);
+    expect(await findingsFor({ build: 'node scripts/build.ts' }, { 'scripts/build.ts': ESBUILD_SCRIPT })).toEqual([]);
     expect(await findingsFor({ build: 'tsc --noEmit && node "scripts/build.mjs"' }, { 'scripts/build.mjs': ESBUILD_SCRIPT })).toEqual([]);
   });
 
   it('should use the first directory script that exists', async () => {
-    expect(await findingsFor({ 'build:plugin': 'jiti scripts/build.ts', 'compile': 'tsc' }, { 'scripts/build.ts': ESBUILD_SCRIPT })).toEqual([]);
+    expect(await findingsFor({ 'build:plugin': 'node scripts/build.ts', 'compile': 'tsc' }, { 'scripts/build.ts': ESBUILD_SCRIPT })).toEqual([]);
     expect(await findingsFor({ compile: 'tsc' })).toEqual(['warning:build-script-not-toolkit']);
   });
 
   it('should warn on a script file that does not call the toolkit build', async () => {
-    expect(await findingsFor({ build: 'jiti scripts/build.ts' }, { 'scripts/build.ts': FOREIGN_SCRIPT })).toEqual(['warning:build-script-not-toolkit']);
-    expect(await findingsFor({ build: 'jiti scripts/dev.ts' }, { 'scripts/dev.ts': DEV_SCRIPT })).toEqual(['warning:build-script-not-toolkit']);
-    expect(await findingsFor({ build: 'jiti scripts/missing.ts' })).toEqual(['warning:build-script-not-toolkit']);
+    expect(await findingsFor({ build: 'node scripts/build.ts' }, { 'scripts/build.ts': FOREIGN_SCRIPT })).toEqual(['warning:build-script-not-toolkit']);
+    expect(await findingsFor({ build: 'node scripts/dev.ts' }, { 'scripts/dev.ts': DEV_SCRIPT })).toEqual(['warning:build-script-not-toolkit']);
+    expect(await findingsFor({ build: 'node scripts/missing.ts' })).toEqual(['warning:build-script-not-toolkit']);
     expect(await findingsFor({ build: '' })).toEqual(['warning:build-script-not-toolkit']);
   });
 
   it('should warn on a watch or development build', async () => {
-    expect(await findingsFor({ build: 'jiti scripts/build.ts --watch' }, { 'scripts/build.ts': ESBUILD_SCRIPT })).toEqual(['warning:build-script-not-toolkit']);
+    expect(await findingsFor({ build: 'node scripts/build.ts --watch' }, { 'scripts/build.ts': ESBUILD_SCRIPT })).toEqual(['warning:build-script-not-toolkit']);
     expect(await findingsFor({ build: 'vite build --mode development' }, { 'vite.config.ts': VITE_CONFIG })).toEqual(['warning:build-script-not-toolkit']);
     expect(await findingsFor({ build: 'rollup -c -w' }, { 'rollup.config.mjs': ROLLUP_CONFIG })).toEqual(['warning:build-script-not-toolkit']);
   });
 
   it('should follow another npm script, once', async () => {
     const files = { 'scripts/build.ts': ESBUILD_SCRIPT };
-    expect(await findingsFor({ 'build': 'npm run build:plugin', 'build:plugin': 'jiti scripts/build.ts' }, files)).toEqual([]);
-    expect(await findingsFor({ build: 'pnpm run-script compile', compile: 'jiti scripts/build.ts' }, files)).toEqual([]);
-    expect(await findingsFor({ build: 'yarn bundle', bundle: 'jiti scripts/build.ts' }, files)).toEqual([]);
+    expect(await findingsFor({ 'build': 'npm run build:plugin', 'build:plugin': 'node scripts/build.ts' }, files)).toEqual([]);
+    expect(await findingsFor({ build: 'pnpm run-script compile', compile: 'node scripts/build.ts' }, files)).toEqual([]);
+    expect(await findingsFor({ build: 'yarn bundle', bundle: 'node scripts/build.ts' }, files)).toEqual([]);
     expect(await findingsFor({ build: 'npm run build' }, files)).toEqual(['warning:build-script-not-toolkit']);
     expect(await findingsFor({ build: 'npm run missing' }, files)).toEqual(['warning:build-script-not-toolkit']);
     expect(await findingsFor({ build: 'npm run' }, files)).toEqual(['warning:build-script-not-toolkit']);

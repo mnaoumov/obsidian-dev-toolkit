@@ -210,12 +210,17 @@ const MINI_CSS_EXTRACT_PLUGIN = 'mini-css-extract-plugin';
  * - `wasm` imports a `.wasm` module as its bytes.
  */
 export class ObsidianPluginWebpackPlugin implements WebpackPluginInstance {
+  private readonly options: ObsidianPluginWebpackPluginOptions;
+
   /**
    * Creates the plugin.
    *
    * @param options - The {@link ObsidianPluginWebpackPluginOptions}.
    */
-  public constructor(private readonly options: ObsidianPluginWebpackPluginOptions = {}) {}
+  // eslint-disable-next-line typescript-dev-toolkit/params-options-name-match -- The published name of the plugin's options.
+  public constructor(options: ObsidianPluginWebpackPluginOptions = {}) {
+    this.options = options;
+  }
 
   /* v8 ignore start -- Webpack hooks; exercised by the bundler integration test against a real webpack build. */
   /**

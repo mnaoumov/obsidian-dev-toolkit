@@ -30,7 +30,11 @@ type Minify = (input: Readonly<Record<string, string>>, sourceMap: undefined, op
 const LOWERED_NULLISH_ASSIGNMENT = 'function f(b){var r=null;r!=null?r:r=b;return r}f();';
 
 class FakeMinimizerPlugin implements WebpackPluginInstance {
-  public constructor(public readonly options: object) {}
+  public readonly options: object;
+
+  public constructor(options: object) {
+    this.options = options;
+  }
 
   public static readonly terserMinify = (): void => {
     // A stand-in.

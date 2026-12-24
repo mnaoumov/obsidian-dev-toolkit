@@ -100,7 +100,7 @@ describe('runDesktopPerformanceBeforeRelease', () => {
     vi.stubEnv('CI', '');
     vi.stubEnv('GITHUB_ACTIONS', '');
     stdoutWrite = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
-    mockReadPackageJson.mockResolvedValue({ scripts: { [DESKTOP_PERFORMANCE_SCRIPT_NAME]: 'jiti scripts/test-integration-desktop-performance.ts' } });
+    mockReadPackageJson.mockResolvedValue({ scripts: { [DESKTOP_PERFORMANCE_SCRIPT_NAME]: 'node scripts/test-integration-desktop-performance.ts' } });
     mockExistsSync.mockReturnValue(true);
     mockReaddir.mockResolvedValue(['main.ts', 'speed-budget.desktop-performance.integration.test.ts']);
     mockResolveObsidianExecutable.mockResolvedValue(OBSIDIAN_PATH);

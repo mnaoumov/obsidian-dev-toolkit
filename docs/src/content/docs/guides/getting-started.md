@@ -35,7 +35,7 @@ The [Obsidian Lib](https://mnaoumov.dev/obsidian-lib/) site documents the runtim
 
 ## Your first build script
 
-The toolkit's commands are functions you wrap in your own `scripts/`, one entry point per `npm` script:
+The toolkit's commands are functions you wrap in your own `scripts/`, one entry point per `npm` script. Plain `node` runs them, erasing their types, so developing the plugin needs Node 24.12 or newer, which a `devEngines.runtime` entry in `package.json` can require. A script, and every source file it imports, can use no `enum`, parameter property or value `namespace`:
 
 ```typescript
 // scripts/build.ts
@@ -50,7 +50,7 @@ Then wire it into `package.json`:
 ```json
 {
   "scripts": {
-    "build": "jiti scripts/build.ts"
+    "build": "node scripts/build.ts"
   }
 }
 ```

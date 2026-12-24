@@ -191,7 +191,7 @@ The tag and the branch are pushed with `GITHUB_TOKEN`, so a branch protection ru
 
 ### Start a release from your machine
 
-`release:ci` starts the workflow, follows the run it started and, once the run is green, closes the issues the release carries, the step the workflow leaves out. The template ships it as `scripts/version/release-ci.ts`; run it as `"release:ci": "jiti scripts/version/release-ci.ts"`:
+`release:ci` starts the workflow, follows the run it started and, once the run is green, closes the issues the release carries, the step the workflow leaves out. The template ships it as `scripts/version/release-ci.ts`; run it as `"release:ci": "node scripts/version/release-ci.ts"`:
 
 ```bash
 npm run release:ci patch

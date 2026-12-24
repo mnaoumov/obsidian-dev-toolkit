@@ -33,16 +33,21 @@ import { OBSIDIAN_SYNC_STANDARD_FILE_SIZE_LIMIT_IN_BYTES } from './obsidian-plug
 /**
  * Enumeration representing the build modes.
  */
-export enum BuildMode {
+export const BuildMode = {
   /**
   Development mode for building the plugin
    */
-  Development,
+  Development: 0,
   /**
   Production mode for building the plugin
    */
-  Production
-}
+  Production: 1
+} as const;
+
+/**
+ * One of the values of the `BuildMode` object.
+ */
+export type BuildMode = (typeof BuildMode)[keyof typeof BuildMode];
 
 /**
  * The modules Obsidian supplies at runtime. A plugin must never bundle its own copy of them: a second copy

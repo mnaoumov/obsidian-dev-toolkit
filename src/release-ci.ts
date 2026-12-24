@@ -170,8 +170,11 @@ const EXEC_OPTIONS = { isQuiet: true, shouldFailIfCalledFromOutsideRoot: false }
  * Ends {@link releaseOnCi} early with a result.
  */
 class ReleaseOnCiStop extends Error {
-  public constructor(public readonly result: ReleaseOnCiResult) {
+  public readonly result: ReleaseOnCiResult;
+
+  public constructor(result: ReleaseOnCiResult) {
     super(result.message);
+    this.result = result;
   }
 }
 
