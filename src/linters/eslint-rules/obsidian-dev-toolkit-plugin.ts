@@ -6,6 +6,7 @@
 import type { ESLint } from 'eslint';
 
 import { commandNameAsCodeInUi } from './command-name-as-code-in-ui.ts';
+import { communityCommandsFromPluginBase } from './community-commands-from-plugin-base.ts';
 import { coreCommandReplacementDefaultOff } from './core-command-replacement-default-off.ts';
 import { deprecatedPluginNoticeOnly } from './deprecated-plugin-notice-only.ts';
 import { manifestDescription } from './manifest-description.ts';
@@ -52,6 +53,7 @@ export const OBSIDIAN_DEV_TOOLKIT_ESLINT_PLUGIN_NAME = 'obsidian-dev-toolkit';
 export const obsidianDevToolkitPlugin: ESLint.Plugin = {
   rules: {
     'command-name-as-code-in-ui': commandNameAsCodeInUi,
+    'community-commands-from-plugin-base': communityCommandsFromPluginBase,
     'core-command-replacement-default-off': coreCommandReplacementDefaultOff,
     'deprecated-plugin-notice-only': deprecatedPluginNoticeOnly,
     'manifest-description': manifestDescription,

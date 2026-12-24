@@ -1,0 +1,9 @@
+{
+  "id": "sample",
+  "name": "Readable Values",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.7",
+  "description": "Deprecated: install Other Plugin instead.",
+  "author": "mnaoumov",
+  "isDesktopOnly": false
+}
