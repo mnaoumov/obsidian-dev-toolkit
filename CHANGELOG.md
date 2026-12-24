@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 19.0.0
+
+This release has 1 breaking change.
+
+### Breaking changes
+
+- drop `jiti` and run the scripts and shared config loaders with Node
+
 ## 18.0.0
 
 This release has 1 breaking change and 1 fix.
