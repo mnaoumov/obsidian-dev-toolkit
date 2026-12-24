@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 19.2.0
+
+This release has 1 new feature and 2 fixes. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **eslint-config:** report a per-note setting read outside the plugin's own property
+
+### Fixed
+
+- **bundlers:** keep parcel's root in the plugin's folder whatever lockfile it uses
+- **linters:** mark a `node:` or `npm:` specifier as one code span
+
 ## 19.1.0
 
 This release has 2 new features.
