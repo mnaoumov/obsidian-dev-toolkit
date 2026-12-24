@@ -70,7 +70,7 @@ The `commitlint-config`, `markdownlint-cli2-config`, `nano-staged-config` and `v
 
 The shared `obsidianMarkdownlintCli2Config` enables `tool-name-as-code`: commands, tools, libraries, frameworks, shells and services named in prose must be code spans. For example, write “build with `esbuild`” and “publish through `GitHub Actions`”. `npm run lint:md:fix` wraps bare names automatically.
 
-The exported `TOOL_NAMES` list in `@mnaoumov/obsidian-dev-toolkit/linters/tool-names` is the single source of spellings. Matching is case-sensitive: `Solid` is a framework, while “a solid default” stays prose. The longest name wins, so `GitHub Actions` becomes one code span. Code, headings, block quotes, quoted text, links and images, HTML, front matter, URLs, handles, paths and longer package names are left alone. Multi-word names split across lines are not matched.
+The exported `TOOL_NAMES` list in `@mnaoumov/obsidian-dev-toolkit/linters/tool-names` is the single source of spellings. Matching is case-sensitive: `Solid` is a framework, while “a solid default” stays prose. The longest name wins, so `GitHub Actions` becomes one code span. Code, headings, block quotes, quoted text, links and images, HTML, front matter, URLs, handles, paths and longer package names are left alone. Multi-word names split across lines are not matched. A name followed by a colon and a word with no space between them is marked together with the rest, so `node:fs/promises` and `npm:package` are one code span each, and so is a script run such as `npm run lint:md`; before an ordinary colon and a space only the name is marked.
 
 Extend or narrow the rule in your `scripts/markdownlint-cli2-config.ts`:
 

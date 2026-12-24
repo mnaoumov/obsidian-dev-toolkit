@@ -144,15 +144,15 @@ export interface PluginNameRuleOptions {
 
 /**
  * Characters that, right before a name, make it part of a longer token: a word, a code span, a kebab-case
- * identifier, a path or a member access.
+ * identifier, a path, a member access or the end of a `name:word` specifier.
  */
-const LEADING_BOUNDARY = String.raw`(?<![\w\`./\\-])`;
+const LEADING_BOUNDARY = String.raw`(?<![\w\`./\\-]|\w:)`;
 
 /**
- * Characters that, right after a name, make it part of a longer token. A `.` or `/` is a boundary only when a word
- * follows it, so a name ending a sentence still matches.
+ * Characters that, right after a name, make it part of a longer token. A `.`, `/` or `:` is a boundary only when a
+ * word follows it, so a name ending a sentence or standing before an ordinary colon still matches.
  */
-const TRAILING_BOUNDARY = String.raw`(?![\w\`-]|[./\\]\w)`;
+const TRAILING_BOUNDARY = String.raw`(?![\w\`-]|[./:\\]\w)`;
 
 /**
  * Escapes a string for use as a literal inside a regular expression.
