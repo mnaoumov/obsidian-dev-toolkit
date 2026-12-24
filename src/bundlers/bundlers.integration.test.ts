@@ -9,11 +9,16 @@ import type { Context } from 'node:vm';
 
 import { JSDOM } from 'jsdom';
 import {
+  mkdtempSync,
   readdirSync,
   readFileSync,
-  rmSync
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync
 } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import {
   join,
   sep
@@ -125,6 +130,30 @@ describe('every bundler adapter builds a loadable Obsidian plugin', () => {
     expect(plugin.commands).toHaveLength(1);
     expect(plugin.commands[0]?.name).toBe('Hello, bundler');
     expect(plugin.commands[0]?.callback()).toBe(sep);
+  }, BUILD_TIMEOUT_IN_MILLISECONDS);
+});
+
+// Parcel has no option for its project root: it takes the folder of the nearest lockfile it knows, and it does not know
+// Bun's. The fixture's own `package.json` switches package exports on and the outer one does not, so a build rooted in
+// The outer folder cannot resolve Svelte's runtime, which its package exposes only through `exports`.
+describe('the parcel adapter builds a bun project below a folder with the lockfile of another project', () => {
+  let outerFolder = '';
+
+  afterAll(() => {
+    if (outerFolder) {
+      rmSync(outerFolder, { force: true, recursive: true });
+    }
+  });
+
+  it('takes the plugin folder for the project root', () => {
+    outerFolder = realpathSync.native(mkdtempSync(join(tmpdir(), 'obsidian-dev-toolkit-parcel-root-')));
+    writeFileSync(join(outerFolder, 'package.json'), '{ "name": "unrelated" }');
+    writeFileSync(join(outerFolder, 'package-lock.json'), '{}');
+    const fixtureFolder = join(outerFolder, 'plugin');
+    renameSync(createFixtureFolder('svelte'), fixtureFolder);
+    writeFileSync(join(fixtureFolder, 'bun.lock'), '');
+
+    expect(readdirSync(buildFixture(fixtureFolder, 'parcel', false)).sort()).toEqual(['main.js', 'manifest.json']);
   }, BUILD_TIMEOUT_IN_MILLISECONDS);
 });
 
