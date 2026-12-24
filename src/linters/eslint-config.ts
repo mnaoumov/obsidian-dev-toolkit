@@ -700,6 +700,21 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A plugin reads its per-note settings from one top-level property, its name in camelCase, never from a flat key
+       * of its own. The rule takes the name from the plugin's `manifest.json` and does nothing outside a plugin; a key
+       * that holds the note's data goes in its `allowedKeys` option. Tests are exempt: they build notes of any shape.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/note-settings-under-plugin-key': 'error'
+      }
+    },
+    {
+      /*
        * A path-list setting (`*Paths`, `*Folders`, `*Globs`, `*PathPatterns`) is matched through `PathSettings` from
        * `@mnaoumov/obsidian-lib/path-settings`, never by a hand-rolled substring, prefix, folder-helper or `RegExp` test
        * of each entry, so every plugin takes plain paths, globs and regular expressions in one syntax. Tests are
