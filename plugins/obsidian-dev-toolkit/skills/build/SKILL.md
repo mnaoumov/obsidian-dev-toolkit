@@ -71,12 +71,12 @@ How to read a failure:
 | The mobile load check | See above. Never disable the check to make a release go through. |
 | "The production build wrote files larger than 5,242,880 bytes" | Shrink the bundle: a dependency's pre-minified build, a lighter dependency, or a call-time `import()`. Shortening identifier names is the last resort, because it slows Microsoft Defender's scan at every Obsidian start. |
 | "File is unusually packed" from the directory | Keep `lineLimit` on (the default); a `main.js` that references a source map is left alone, so do not ship one in production. |
-| `check-plugin` warns `build-script-not-toolkit` | Make the `build` script run `jiti scripts/build.ts` (or an adapter config), never `--watch` or a development build. |
+| `check-plugin` warns `build-script-not-toolkit` | Make the `build` script run `node scripts/build.ts` (or an adapter config), never `--watch` or a development build. |
 
 ## Migrating a plugin's own build script
 
 1. `npm install --save-dev @mnaoumov/obsidian-dev-toolkit @mnaoumov/typescript-dev-toolkit` and `npm install @mnaoumov/obsidian-lib`.
 2. Copy `scripts/build.ts` and `scripts/dev.ts` from `node_modules/@mnaoumov/obsidian-dev-toolkit/dist/templates/scripts/bundlers/esbuild/`.
-3. Set `"build": "jiti scripts/build.ts"` and `"dev": "jiti scripts/dev.ts"` in `package.json`, and delete `esbuild.config.mjs`.
+3. Set `"build": "node scripts/build.ts"` and `"dev": "node scripts/dev.ts"` in `package.json`, and delete `esbuild.config.mjs`.
 4. The output moves from the repository root to `dist/build`: update `.gitignore` and anything that copied `main.js` from the root.
 5. Run `npm run build`, then load the plugin in Obsidian and on a phone before releasing.

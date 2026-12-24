@@ -138,7 +138,7 @@ The [release workflow](/obsidian-dev-toolkit/guides/ci-and-release/#release) pub
 
 ### Keep the Build Script on the Toolkit Build
 
-The community directory rebuilds `main.js` from your tagged commit with the first of the `build`, `build:plugin` and `compile` scripts that `package.json` defines, and compares it with the released file. So `check-plugin` warns when that script does not run this toolkit's production build, because a hand-written script there can produce other bytes than the ones you release. The script passes when it runs a script file that calls `build()` from `@mnaoumov/obsidian-dev-toolkit/bundlers/<bundler>`, such as `jiti scripts/build.ts`, or runs `vite`, rollup or `webpack` with a config file that uses the toolkit's adapter. A script that runs another `npm` script (`npm run build:plugin`) is followed. A watch or development build (`--watch`, `-w`, `--mode development`) does not pass. It also warns when none of the three scripts exists. Both findings are warnings, so the command still exits `0`. The same check is `validateProjectBuildScript` (`@mnaoumov/obsidian-dev-toolkit/plugin-build-script-check`).
+The community directory rebuilds `main.js` from your tagged commit with the first of the `build`, `build:plugin` and `compile` scripts that `package.json` defines, and compares it with the released file. So `check-plugin` warns when that script does not run this toolkit's production build, because a hand-written script there can produce other bytes than the ones you release. The script passes when it runs a script file that calls `build()` from `@mnaoumov/obsidian-dev-toolkit/bundlers/<bundler>`, such as `node scripts/build.ts`, or runs `vite`, rollup or `webpack` with a config file that uses the toolkit's adapter. A script that runs another `npm` script (`npm run build:plugin`) is followed. A watch or development build (`--watch`, `-w`, `--mode development`) does not pass. It also warns when none of the three scripts exists. Both findings are warnings, so the command still exits `0`. The same check is `validateProjectBuildScript` (`@mnaoumov/obsidian-dev-toolkit/plugin-build-script-check`).
 
 ### Check That the Committed Tree Builds the Same `main.js`
 
@@ -157,7 +157,7 @@ await wrapCliTask(() =>
 );
 ```
 
-The template ships this file as `scripts/check/check-reproducible.ts`; run it as `"check:reproducible": "jiti scripts/check/check-reproducible.ts"`. `--no-build` compares the output the last build left, for a run straight after the gate. Pass `distFolder` when your build writes elsewhere, `buildCommand` when it is not `npm run build`, or `outputPaths` to compare other files. Commit first: an uncommitted change is the most common difference, and the error lists the uncommitted files.
+The template ships this file as `scripts/check/check-reproducible.ts`; run it as `"check:reproducible": "node scripts/check/check-reproducible.ts"`. `--no-build` compares the output the last build left, for a run straight after the gate. Pass `distFolder` when your build writes elsewhere, `buildCommand` when it is not `npm run build`, or `outputPaths` to compare other files. Commit first: an uncommitted change is the most common difference, and the error lists the uncommitted files.
 
 The `esbuild` adapter sets `preserveSymlinks` while `NODE_PRESERVE_SYMLINKS` is `1`, so a bundle's `// node_modules/...` comments and source map paths stay the copy's own rather than the project's real folder. The `vite`, rollup, `webpack` and parcel adapters do not yet, so a build with one of them that is not minified can report such a path as a difference. The check is not part of `npm run release`: it builds the plugin twice, and a production build of the toolkit already carries no path of the build machine.
 
@@ -247,7 +247,7 @@ const { options, versionUpdateType } = parseVersionArguments($arguments);
 await wrapCliTask(() => updateVersion(versionUpdateType, options));
 ```
 
-Wire it into `package.json` as the `release` script, `"release": "jiti scripts/version.ts"`. Do not name it `version`: `npm` runs a `version` script as a lifecycle hook of `npm version`, so the release preflight of `@mnaoumov/typescript-dev-toolkit` 14 and later refuses a `package.json` that still has one.
+Wire it into `package.json` as the `release` script, `"release": "node scripts/version.ts"`. Do not name it `version`: `npm` runs a `version` script as a lifecycle hook of `npm version`, so the release preflight of `@mnaoumov/typescript-dev-toolkit` 14 and later refuses a `package.json` that still has one.
 
 It accepts every flag of the generic release, plus the plugin flags below. When invoking via `npm run`, separate the flags with `--`, e.g. `npm run release -- patch --no-changelog-editing`:
 

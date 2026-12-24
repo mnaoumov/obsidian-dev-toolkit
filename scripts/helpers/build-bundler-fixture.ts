@@ -5,7 +5,7 @@
  * API and the toolkit's adapter for it. The bundler integration test runs it once per case, each in a
  * process of its own, because every adapter finds the project from the working directory.
  *
- * Usage: `jiti scripts/helpers/build-bundler-fixture.ts <esbuild|parcel|rollup|vite|webpack> [development]`,
+ * Usage: `node scripts/helpers/build-bundler-fixture.ts <esbuild|parcel|rollup|vite|webpack> [development]`,
  * run from the fixture's folder. `development` builds once in development mode without watching, which
  * only the adapters with a `mode` option can do; esbuild's and parcel's `dev()` always watch.
  *
@@ -22,7 +22,10 @@ import type { RuleSetRule } from 'webpack';
 
 import { wrapCliTask } from '@mnaoumov/typescript-dev-toolkit/cli-utils';
 import { extractDefaultExportInterop } from '@mnaoumov/typescript-lib/object-utils';
-import { join } from '@mnaoumov/typescript-lib/path';
+import {
+  getFolderName,
+  join
+} from '@mnaoumov/typescript-lib/path';
 import {
   existsSync,
   readFileSync
@@ -41,7 +44,7 @@ import { ObsidianPluginWebpackPlugin } from '../../src/bundlers/webpack.ts';
 const BUNDLER_ARGUMENT_INDEX = 2;
 const MODE_ARGUMENT_INDEX = 3;
 const FEATURES_FILE_NAME = 'features.json';
-const REPO_NODE_MODULES = join(import.meta.dirname, '../../node_modules');
+const REPO_NODE_MODULES = join(getFolderName(import.meta.url), '../../node_modules');
 
 await wrapCliTask(async () => {
   const bundler = process.argv[BUNDLER_ARGUMENT_INDEX];

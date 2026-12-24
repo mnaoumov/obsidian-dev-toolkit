@@ -7,7 +7,7 @@
  * built. Re-implemented after `obsidian-plugin-dev-kit`'s `src/release/build-script.ts` (v0.4.0, MIT).
  *
  * Unlike the original, which looks for its own command in the script text, a plugin here runs a script file
- * (`jiti scripts/build.ts`) or a bundler command line (`vite build`, `rollup --config`, `webpack`), so the check reads
+ * (`node scripts/build.ts`) or a bundler command line (`vite build`, `rollup --config`, `webpack`), so the check reads
  * that file or the bundler's config and looks for this package's builder in it. A script that runs another npm script
  * (`npm run build:plugin`) is followed.
  */
@@ -77,7 +77,7 @@ export async function validateProjectBuildScript(options: ValidateProjectBuildSc
   if (scriptName === undefined) {
     return [{
       level: 'warning',
-      message: `package.json has none of the scripts ${DIRECTORY_BUILD_SCRIPTS.map((script) => `"${script}"`).join(', ')}, so the community directory has nothing to rebuild main.js with. Add "build": "jiti scripts/build.ts", whose script calls build() from ${TOOLKIT_PACKAGE_NAME}/bundlers/esbuild.`,
+      message: `package.json has none of the scripts ${DIRECTORY_BUILD_SCRIPTS.map((script) => `"${script}"`).join(', ')}, so the community directory has nothing to rebuild main.js with. Add "build": "node scripts/build.ts", whose script calls build() from ${TOOLKIT_PACKAGE_NAME}/bundlers/esbuild.`,
       ruleId: 'build-script-missing'
     }];
   }

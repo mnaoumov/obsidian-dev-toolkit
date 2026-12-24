@@ -50,7 +50,6 @@ const FIXTURE_SOURCE_FOLDER = join(REPO_ROOT, 'test-fixtures/obsidian-plugin');
 const FEATURE_FIXTURES_FOLDER = join(REPO_ROOT, 'test-fixtures/features');
 const TSCONFIG_PRESETS_FOLDER = join(REPO_ROOT, 'tsconfig');
 const BUILD_SCRIPT = join(REPO_ROOT, 'scripts/helpers/build-bundler-fixture.ts');
-const JITI_CLI = join(REPO_ROOT, 'node_modules/jiti/lib/jiti-cli.mjs');
 
 /**
  * How long one fixture build may take, in milliseconds.
@@ -91,7 +90,7 @@ export function buildFixture(fixtureFolder: string, bundler: string, isDevelopme
   delete env['OBSIDIAN_CONFIG_FOLDER'];
   // Vitest sets it to `test`, which a bundler takes for its own mode; a project's build runs without it.
   delete env['NODE_ENV'];
-  execFileSync(process.execPath, [JITI_CLI, BUILD_SCRIPT, bundler, ...(isDevelopment ? ['development'] : [])], {
+  execFileSync(process.execPath, [BUILD_SCRIPT, bundler, ...(isDevelopment ? ['development'] : [])], {
     cwd: fixtureFolder,
     env,
     stdio: 'pipe'

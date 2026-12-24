@@ -281,7 +281,7 @@ it('workaround canary vault-rename-case: a case-only rename is still reported as
 
 When an Obsidian release fixes the bug, the canary goes red and its title names the workaround to retire. The shared `ESLint` config pairs the two through `obsidian-dev-toolkit/workaround-canary`: a marker with no canary, an id marked twice, and a canary naming no marker are errors where they are written. It reads the `.ts` files under `src/` (the `sourceFolder` option changes that), takes a canary from any `*.integration.test.ts`, declared with `it(` or `test(`, and skips markers in tests and `.d.ts` files.
 
-To run only the canaries, for example against a new Obsidian release, add a `test:canaries` script, `jiti scripts/test-canaries.ts`, copied from `dist/templates/scripts/test-runners/vitest/test-canaries.ts`:
+To run only the canaries, for example against a new Obsidian release, add a `test:canaries` script, `node scripts/test-canaries.ts`, copied from `dist/templates/scripts/test-runners/vitest/test-canaries.ts`:
 
 ```typescript
 import { testWorkaroundCanaries } from '@mnaoumov/obsidian-dev-toolkit/test-runners/workaround-canaries';

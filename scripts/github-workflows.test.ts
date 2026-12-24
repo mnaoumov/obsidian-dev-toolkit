@@ -431,7 +431,7 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
     });
 
     it('should run the version script with npm\'s separator, on a branch named like the default branch', async () => {
-      const result = await makeReleaseCommit({}, { version: 'jiti scripts/version.ts' });
+      const result = await makeReleaseCommit({}, { version: 'node scripts/version.ts' });
       expect(result.status, result.output).toBe(0);
       expect(result.output).toBe('pm-run version -- minor --no-release --no-checks --no-changelog-editing\n');
       const branch = spawnSync('git', ['-C', folder, 'symbolic-ref', '--short', 'HEAD'], { encoding: 'utf-8' }).stdout.trim();
@@ -439,7 +439,7 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
     });
 
     it('should prefer the release script, pass the arguments as they are to other package managers, and add --dry-run', async () => {
-      const result = await makeReleaseCommit({ DRY_RUN: 'true', PACKAGE_MANAGER: 'pnpm' }, { release: 'jiti scripts/release.ts', version: 'x' });
+      const result = await makeReleaseCommit({ DRY_RUN: 'true', PACKAGE_MANAGER: 'pnpm' }, { release: 'node scripts/release.ts', version: 'x' });
       expect(result.status, result.output).toBe(0);
       expect(result.output).toBe('pm-run release minor --no-release --no-checks --no-changelog-editing --dry-run\n');
     });

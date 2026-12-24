@@ -7,307 +7,312 @@
 /**
  * Enumeration of commonly used file and folder paths in Obsidian plugin development.
  */
-export enum ObsidianPluginRepoPaths {
+export const ObsidianPluginRepoPaths = {
   /**
   Any Android capture integration-test TypeScript file.
    */
-  AnyAndroidCaptureIntegrationTestTs = '*.android-capture.integration.test.ts',
+  AnyAndroidCaptureIntegrationTestTs: '*.android-capture.integration.test.ts',
 
   /**
   Any Android integration-test TypeScript file.
    */
-  AnyAndroidIntegrationTestTs = '*.android.integration.test.ts',
+  AnyAndroidIntegrationTestTs: '*.android.integration.test.ts',
 
   /**
   CommonJS file.
    */
-  AnyCjs = '*.cjs',
+  AnyCjs: '*.cjs',
 
   /**
   Any desktop-only TypeScript module, identified by the `desktop-` filename prefix.
    */
-  AnyDesktopTs = 'desktop-*.ts',
+  AnyDesktopTs: 'desktop-*.ts',
 
   /**
   Any integration-test TypeScript file.
    */
-  AnyIntegrationTestTs = '*.integration.test.ts',
+  AnyIntegrationTestTs: '*.integration.test.ts',
 
   /**
   JavaScript file.
    */
-  AnyJs = '*.js',
+  AnyJs: '*.js',
 
   /**
   ESM JavaScript file.
    */
-  AnyMjs = '*.mjs',
+  AnyMjs: '*.mjs',
 
   /**
   Any path recursively.
    */
-  AnyPath = '**',
+  AnyPath: '**',
 
   /**
   Any test TypeScript file.
    */
-  AnyTestTs = '*.test.ts',
+  AnyTestTs: '*.test.ts',
 
   /**
   TypeScript file.
    */
-  AnyTs = '*.ts',
+  AnyTs: '*.ts',
 
   /**
   ReactJS TypeScript file.
    */
-  AnyTsx = '*.tsx',
+  AnyTsx: '*.tsx',
 
   /**
   Obsidian application settings file within an Obsidian configuration folder.
    */
-  AppJson = 'app.json',
+  AppJson: 'app.json',
 
   /**
   Changelog file.
    */
-  ChangelogMd = 'CHANGELOG.md',
+  ChangelogMd: 'CHANGELOG.md',
 
   /**
   Claude Code's worktree folder. `git worktree add` puts a second, complete checkout of the repository
   here, INSIDE the repository, which is the only reason a repo ever contains a copy of itself. Never
   source, so every linter that walks the tree has to skip it.
    */
-  ClaudeWorktrees = '.claude/worktrees',
+  ClaudeWorktrees: '.claude/worktrees',
 
   /**
   Commitlint configuration file.
    */
-  CommitlintConfigTs = 'commitlint.config.ts',
+  CommitlintConfigTs: 'commitlint.config.ts',
 
   /**
   Current folder.
    */
-  CurrentFolder = '.',
+  CurrentFolder: '.',
 
   /**
   Demo vault folder shipped in a plugin repo root.
    */
-  DemoVault = 'demo-vault',
+  DemoVault: 'demo-vault',
 
   /**
   Distribution folder.
    */
-  Dist = 'dist',
+  Dist: 'dist',
 
   /**
-  Build folder within the {@link Dist} folder.
+  Build folder within the {@link ObsidianPluginRepoPaths.Dist} folder.
    */
-  DistBuild = 'dist/build',
+  DistBuild: 'dist/build',
 
   /**
-  A path to the built `demo-vault-helper` plugin within the {@link Dist} folder, injected into demo vaults at release time.
+  A path to the built `demo-vault-helper` plugin within the {@link ObsidianPluginRepoPaths.Dist} folder, injected into demo vaults at release time.
    */
-  DistDemoVaultHelper = 'dist/demo-vault-helper',
+  DistDemoVaultHelper: 'dist/demo-vault-helper',
 
   /**
-  Development folder within the {@link Dist} folder.
+  Development folder within the {@link ObsidianPluginRepoPaths.Dist} folder.
    */
-  DistDev = 'dist/dev',
+  DistDev: 'dist/dev',
 
   /**
-  A path to the built integration-test harness plugin within the {@link Dist} folder, seeded into a consumer's integration-test vault so its `evalInObsidian` closures reach the library via `lib`.
+  A path to the built integration-test harness plugin within the {@link ObsidianPluginRepoPaths.Dist} folder, seeded into a consumer's integration-test vault so its `evalInObsidian` closures reach the library via `lib`.
    */
-  DistIntegrationTestPlugin = 'dist/integration-test-plugin',
+  DistIntegrationTestPlugin: 'dist/integration-test-plugin',
 
   /**
   Obsidian configuration folder within a vault.
    */
   // eslint-disable-next-line obsidianmd/hardcoded-config-path -- This is the default config folder name baked into a shipped demo-vault skeleton, not a lookup against a live vault.
-  DotObsidian = '.obsidian',
+  DotObsidian: '.obsidian',
 
   /**
   CommonJS ESLint configuration file.
    */
-  EslintConfigCjs = 'eslint.config.cjs',
+  EslintConfigCjs: 'eslint.config.cjs',
 
   /**
   CommonJS TypeScript ESLint configuration file.
    */
-  EslintConfigCts = 'eslint.config.cts',
+  EslintConfigCts: 'eslint.config.cts',
 
   /**
   JavaScript ESLint configuration file.
    */
-  EslintConfigJs = 'eslint.config.js',
+  EslintConfigJs: 'eslint.config.js',
 
   /**
   ESM JavaScript ESLint configuration file.
    */
-  EslintConfigMjs = 'eslint.config.mjs',
+  EslintConfigMjs: 'eslint.config.mjs',
 
   /**
   ESM TypeScript ESLint configuration file.
    */
-  EslintConfigMts = 'eslint.config.mts',
+  EslintConfigMts: 'eslint.config.mts',
 
   /**
   TypeScript ESLint configuration file.
    */
-  EslintConfigTs = 'eslint.config.ts',
+  EslintConfigTs: 'eslint.config.ts',
 
   /**
   Hot reload file.
    */
-  HotReload = '.hotreload',
+  HotReload: '.hotreload',
 
   /**
   License file.
    */
-  License = 'LICENSE',
+  License: 'LICENSE',
 
   /**
   Main CSS file.
    */
-  MainCss = 'main.css',
+  MainCss: 'main.css',
 
   /**
   Main JavaScript file.
    */
-  MainJs = 'main.js',
+  MainJs: 'main.js',
 
   /**
   Main TypeScript file.
    */
-  MainTs = 'main.ts',
+  MainTs: 'main.ts',
 
   /**
   Manifest file for beta releases.
    */
-  ManifestBetaJson = 'manifest-beta.json',
+  ManifestBetaJson: 'manifest-beta.json',
 
   /**
   Manifest file.
    */
-  ManifestJson = 'manifest.json',
+  ManifestJson: 'manifest.json',
 
   /**
   CommonJS Markdownlint CLI2 configuration file.
    */
-  MarkdownlintCli2ConfigCjs = '.markdownlint-cli2.cjs',
+  MarkdownlintCli2ConfigCjs: '.markdownlint-cli2.cjs',
 
   /**
   JSONC Markdownlint CLI2 configuration file.
    */
-  MarkdownlintCli2ConfigJsonc = '.markdownlint-cli2.jsonc',
+  MarkdownlintCli2ConfigJsonc: '.markdownlint-cli2.jsonc',
 
   /**
   ESM Markdownlint CLI2 configuration file.
    */
-  MarkdownlintCli2ConfigMjs = '.markdownlint-cli2.mjs',
+  MarkdownlintCli2ConfigMjs: '.markdownlint-cli2.mjs',
 
   /**
   YAML Markdownlint CLI2 configuration file.
    */
-  MarkdownlintCli2ConfigYaml = '.markdownlint-cli2.yaml',
+  MarkdownlintCli2ConfigYaml: '.markdownlint-cli2.yaml',
 
   /**
   CommonJS Markdownlint configuration file.
    */
-  MarkdownlintConfigCjs = '.markdownlint.cjs',
+  MarkdownlintConfigCjs: '.markdownlint.cjs',
 
   /**
   JSON Markdownlint configuration file.
    */
-  MarkdownlintConfigJson = '.markdownlint.json',
+  MarkdownlintConfigJson: '.markdownlint.json',
 
   /**
   JSONC Markdownlint configuration file.
    */
-  MarkdownlintConfigJsonc = '.markdownlint.jsonc',
+  MarkdownlintConfigJsonc: '.markdownlint.jsonc',
 
   /**
   ESM Markdownlint configuration file.
    */
-  MarkdownlintConfigMjs = '.markdownlint.mjs',
+  MarkdownlintConfigMjs: '.markdownlint.mjs',
 
   /**
   YAML Markdownlint configuration file.
    */
-  MarkdownlintConfigYaml = '.markdownlint.yaml',
+  MarkdownlintConfigYaml: '.markdownlint.yaml',
 
   /**
   YAML Markdownlint configuration file.
    */
-  MarkdownlintConfigYml = '.markdownlint.yml',
+  MarkdownlintConfigYml: '.markdownlint.yml',
 
   /**
   Mocks folder.
    */
-  Mocks = 'src/test-helpers',
+  Mocks: 'src/test-helpers',
 
   /**
   Node modules folder.
    */
-  NodeModules = 'node_modules',
+  NodeModules: 'node_modules',
 
   /**
   NPM shrinkwrap file.
    */
-  NpmShrinkwrapJson = 'npm-shrinkwrap.json',
+  NpmShrinkwrapJson: 'npm-shrinkwrap.json',
 
   /**
   Package JSON file.
    */
-  PackageJson = 'package.json',
+  PackageJson: 'package.json',
 
   /**
   Package-lock JSON file.
    */
-  PackageLockJson = 'package-lock.json',
+  PackageLockJson: 'package-lock.json',
 
   /**
   Plugins folder within an Obsidian configuration folder.
    */
-  Plugins = 'plugins',
+  Plugins: 'plugins',
 
   /**
   Scripts folder.
    */
-  Scripts = 'scripts',
+  Scripts: 'scripts',
 
   /**
   Script utilities folder (dev-only tooling that runs in the consumer's Node environment, not the Obsidian runtime).
    */
-  ScriptUtils = 'src/script-utils',
+  ScriptUtils: 'src/script-utils',
 
   /**
   Source folder.
    */
-  Src = 'src',
+  Src: 'src',
 
   /**
   Styles CSS file.
    */
-  StylesCss = 'styles.css',
+  StylesCss: 'styles.css',
 
   /**
   Tests folder.
    */
-  Tests = '__tests__',
+  Tests: '__tests__',
 
   /**
   TypeScript configuration file.
    */
-  TsConfigJson = 'tsconfig.json',
+  TsConfigJson: 'tsconfig.json',
 
   /**
   Versions JSON file.
    */
-  VersionsJson = 'versions.json',
+  VersionsJson: 'versions.json',
 
   /**
   Vitest configuration file.
    */
-  VitestConfigTs = 'vitest.config.ts'
-}
+  VitestConfigTs: 'vitest.config.ts'
+} as const;
+
+/**
+ * One of the values of the `ObsidianPluginRepoPaths` object.
+ */
+export type ObsidianPluginRepoPaths = (typeof ObsidianPluginRepoPaths)[keyof typeof ObsidianPluginRepoPaths];
