@@ -64,6 +64,10 @@ import { limitMainJsLineLength } from './obsidian-plugin-line-limit.ts';
 import { assertMainJsLoadsOnMobile } from './obsidian-plugin-mobile-load-check.ts';
 import { assertReleaseFilesWithinSizeLimit } from './obsidian-plugin-release-file-size.ts';
 import { deployToObsidianPluginsFolder } from './obsidian-plugins-folder-deployment.ts';
+import {
+  createParcelInputFileSystem,
+  findParcelProjectRoot
+} from './parcel-project-root.ts';
 
 /**
  * Options for {@link buildObsidianPluginWithParcel}.
@@ -111,8 +115,8 @@ export interface GetParcelOptionsParams {
   readonly buildContext: ObsidianPluginBuildContext;
 
   /**
-   * Parcel's cache folder. Named explicitly because parcel otherwise takes the folder of the nearest
-   * lockfile for the project root, which in a workspace is not the plugin's.
+   * Parcel's cache folder. Named explicitly because parcel otherwise puts it in the project root, which in a workspace
+   * is not the plugin's folder.
    */
   readonly cacheFolder: string;
 
@@ -200,7 +204,10 @@ export async function buildObsidianPluginWithParcel(params: BuildObsidianPluginW
   }
 
   const { Parcel } = await import('@parcel/core');
-  const parcelOptions = getParcelOptions({ buildContext, cacheFolder: resolveFromRoot(PARCEL_CACHE_FOLDER), configPath: join(configFolder, PARCELRC) });
+  const parcelOptions: InitialParcelOptions = {
+    ...getParcelOptions({ buildContext, cacheFolder: resolveFromRoot(PARCEL_CACHE_FOLDER), configPath: join(configFolder, PARCELRC) }),
+    inputFS: createParcelInputFileSystem(findParcelProjectRoot(resolveFromRoot('.')))
+  };
   const bundler = new Parcel(params.customizeParcelOptions?.(parcelOptions) ?? parcelOptions);
 
   if (buildContext.isProductionBuild) {
