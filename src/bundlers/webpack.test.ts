@@ -26,7 +26,8 @@ interface MinifiedCode {
 
 type Minify = (input: Readonly<Record<string, string>>, sourceMap: undefined, options: object) => Promise<MinifiedCode>;
 
-// What a lowered `r ??= b` is, which webpack 5.114's own minifier compresses into the invalid `r??r=b` at ES2020.
+// What a lowered `r ??= b` is, which the own minifier of webpack 5.114.0 to 5.114.3 compresses into the invalid
+// `r??r=b` at ES2020.
 const LOWERED_NULLISH_ASSIGNMENT = 'function f(b){var r=null;r!=null?r:r=b;return r}f();';
 
 class FakeMinimizerPlugin implements WebpackPluginInstance {
@@ -188,13 +189,6 @@ describe('webpack', () => {
     }
     const code = await minify(webpack.javascript.jsMinify, javascriptOptions);
     expect(() => parse(code, { ecmaVersion: 'latest' })).not.toThrow();
-  });
-
-  // The control: when this starts failing, webpack fixed this miscompile, and whether its own minifier has settled
-  // Enough to drop the terser default is worth asking again.
-  it('needs terser: webpack\'s own minifier at ES2020 writes an invalid bundle from a lowered `??=`', async () => {
-    const code = await minify(webpack.javascript.jsMinify, { compress: { passes: 2 }, ecma: 2020, mangle: false });
-    expect(() => parse(code, { ecmaVersion: 'latest' })).toThrow();
   });
 
   it.each([

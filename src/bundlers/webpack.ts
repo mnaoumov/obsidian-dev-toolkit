@@ -171,9 +171,10 @@ interface UnpluginVueWebpackModule {
 const PLUGIN_NAME = 'ObsidianPluginWebpackPlugin';
 // The `compress.passes` webpack itself gives `terser` when nobody configured it.
 const TERSER_COMPRESS_PASSES = 2;
-// Webpack 5.114's own minifier (`webpack.javascript.jsMinify`) compresses `a != null ? a : a = b`, what a lowered
-// `a ??= b` is, into the invalid `a??a=b` when it may use ES2020 syntax. ES2017 keeps every ES2020 rewrite out of its
-// Output. Only the fallback, when `terser` cannot be reached through webpack, hands that minifier anything.
+// The own minifier of webpack 5.114.0 to 5.114.3 (`webpack.javascript.jsMinify`) compresses `a != null ? a : a = b`,
+// What a lowered `a ??= b` is, into the invalid `a??a=b` when it may use ES2020 syntax. 5.114.4 fixed it, but the peer
+// Range admits the broken versions, and ES2017 keeps every ES2020 rewrite out of the output. Only the fallback, when
+// `terser` cannot be reached through webpack, hands that minifier anything.
 const WEBPACK_MINIFIER_ECMA = 2017;
 const MINI_CSS_EXTRACT_PLUGIN = 'mini-css-extract-plugin';
 
@@ -290,11 +291,11 @@ export class ObsidianPluginWebpackPlugin implements WebpackPluginInstance {
  * whitespace.
  *
  * From 5.114 webpack's default JavaScript minifier is its own `jsMinify`, which miscompiled code in its first weeks,
- * some of it silently (webpack/webpack#24363, #24375), while the mobile-load check catches only a bundle that does not
- * parse or load. So, given `minimizer-webpack-plugin` (webpack's own dependency), the JavaScript goes to its
+ * some of it silently (webpack/webpack#24363, #24375, since fixed), while the mobile-load check catches only a bundle
+ * that does not parse or load. So, given `minimizer-webpack-plugin` (webpack's own dependency), the JavaScript goes to its
  * `terserMinify` with the `compress` webpack itself defaults to plus `mangle: false`, and webpack's default minimizer is
  * kept, with JavaScript turned off, for the CSS and HTML it minifies. Without it, webpack's own minifier gets the same
- * options and `ecma: 2017`, which keeps its `??=` miscompile out.
+ * options and `ecma: 2017`, which keeps the `??=` miscompile of 5.114.0 to 5.114.3 out.
  *
  * Only when the consumer configured no minimizer of their own and no JavaScript minimizer options.
  *
