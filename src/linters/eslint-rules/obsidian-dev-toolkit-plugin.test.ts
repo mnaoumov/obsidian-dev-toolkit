@@ -21,6 +21,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'community-commands-from-plugin-base',
       'core-command-replacement-default-off',
       'deprecated-plugin-notice-only',
+      'docs-build-in-ci',
       'manifest-description',
       'manifest-funding-url',
       'manifest-id',

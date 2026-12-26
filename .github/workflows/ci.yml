@@ -45,6 +45,13 @@ jobs:
       - name: Gate
         run: npm run gate
 
+      # The Pages workflow runs only after a release, too late to notice that the API reference cannot read a source.
+      # The token lets the build read the repository's homepage and report one that is not the site's URL.
+      - name: Build documentation site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run docs:build
+
       # The gate built `dist/`, so this packs what a release would publish, installs it into an empty project, loads
       # every exported module as ESM and as CommonJS and runs the bins. It installs the package's dependencies from
       # the registry, so it stays out of the gate.

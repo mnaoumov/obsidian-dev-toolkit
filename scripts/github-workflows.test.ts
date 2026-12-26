@@ -372,6 +372,38 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
     });
   });
 
+  describe('Build the documentation site', () => {
+    async function runDocsBuild(packageJson: null | Record<string, unknown>): Promise<StepResult> {
+      if (packageJson) {
+        await writeFile(join(folder, 'package.json'), JSON.stringify(packageJson));
+      }
+      return runStep(getRun(await readWorkflow('obsidian-plugin-ci.yml'), 'Build the documentation site'), folder, { RUN: 'echo pm-run' });
+    }
+
+    it('should run after the gate unless the caller turns it off', async () => {
+      const ci = await readWorkflow('obsidian-plugin-ci.yml');
+      const names = ci.jobs['ci']?.steps.map((step) => step.name) ?? [];
+      expect(names.indexOf('Build the documentation site')).toBe(names.indexOf('Gate') + 1);
+      expect(getStep(ci, 'Build the documentation site').if).toBe('inputs.docs-site');
+      expect(ci.on.workflow_call.inputs['docs-site']?.default).toBe(true);
+    });
+
+    it('should build the site of a plugin with a docs:build script', async () => {
+      const result = await runDocsBuild({ scripts: { 'docs:build': 'node scripts/docs-build.ts' }, type: 'module' });
+      expect(result).toEqual({ output: 'pm-run docs:build\n', status: 0 });
+    });
+
+    it.each([
+      ['no such script', { scripts: { build: 'x' } }],
+      ['no scripts', {}],
+      ['no package.json', null]
+    ])('should pass a plugin with %s', async (_name, packageJson) => {
+      const result = await runDocsBuild(packageJson);
+      expect(result.status).toBe(0);
+      expect(result.output).toContain('no documentation site to build');
+    });
+  });
+
   describe('Check the release inputs', () => {
     async function runInputCheck(env: Record<string, string>): Promise<StepResult> {
       const release = await readWorkflow('obsidian-plugin-release.yml');

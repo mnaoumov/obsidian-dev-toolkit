@@ -199,6 +199,7 @@ function getGitHubWorkflowConfigs(): Linter.Config[] {
         obsidianmd
       },
       rules: {
+        'obsidian-dev-toolkit/docs-build-in-ci': 'error',
         'obsidian-dev-toolkit/no-dispatch-input-on-other-triggers': 'error',
         'obsidian-dev-toolkit/pages-deploy-own-job': 'error'
       }

@@ -9,6 +9,7 @@ import { commandNameAsCodeInUi } from './command-name-as-code-in-ui.ts';
 import { communityCommandsFromPluginBase } from './community-commands-from-plugin-base.ts';
 import { coreCommandReplacementDefaultOff } from './core-command-replacement-default-off.ts';
 import { deprecatedPluginNoticeOnly } from './deprecated-plugin-notice-only.ts';
+import { docsBuildInCi } from './docs-build-in-ci.ts';
 import { manifestDescription } from './manifest-description.ts';
 import { manifestFundingUrl } from './manifest-funding-url.ts';
 import { manifestId } from './manifest-id.ts';
@@ -56,6 +57,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'community-commands-from-plugin-base': communityCommandsFromPluginBase,
     'core-command-replacement-default-off': coreCommandReplacementDefaultOff,
     'deprecated-plugin-notice-only': deprecatedPluginNoticeOnly,
+    'docs-build-in-ci': docsBuildInCi,
     'manifest-description': manifestDescription,
     'manifest-funding-url': manifestFundingUrl,
     'manifest-id': manifestId,

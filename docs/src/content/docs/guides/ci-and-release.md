@@ -7,7 +7,7 @@ The toolkit ships three reusable `GitHub` workflows, so a plugin repository carr
 
 | Workflow | What it does | Trigger it from |
 | --- | --- | --- |
-| `obsidian-plugin-ci.yml` | Installs the dependencies and runs the gate; optionally publishes a coverage badge. | `push` and `pull_request` |
+| `obsidian-plugin-ci.yml` | Installs the dependencies, runs the gate and builds the documentation site; optionally publishes a coverage badge. | `push` and `pull_request` |
 | `obsidian-plugin-release.yml` | Checks the tag, builds the plugin, archives the demo vault, publishes the `GitHub` release and attests its assets. In bump mode it first gates the default branch and cuts the release itself. | `push` of a tag, or `workflow_dispatch` |
 | `obsidian-plugin-attest-release-assets.yml` | Attests the assets of a release made elsewhere, such as by `npm run release`. | `release: published` |
 
@@ -57,11 +57,12 @@ jobs:
     uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-ci.yml@15.2.0
 ```
 
-The `ci` job checks out the repository, installs the dependencies and runs the gate. The `badge` job runs only to publish the coverage badge.
+The `ci` job checks out the repository, installs the dependencies, runs the gate and then `docs:build`, when `package.json` has that script. A Pages workflow runs only after a release, so without this step a page that does not build is found once the version is out. The `badge` job runs only to publish the coverage badge.
 
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `gate-command` | empty | The command that checks the plugin. When it is empty, it is `<package manager> run gate`, the [branch gate](https://mnaoumov.dev/typescript-dev-toolkit/guides/cli-commands/) of a toolkit project. A plugin without one names its own checks, such as `npm run lint && npm test && npm run build`. |
+| `docs-site` | `true` | Build the documentation site after the gate, with the `docs:build` script. A plugin without that script skips the step. |
 | `coverage-badge` | `false` | Render the coverage badge after the gate and publish it. See [Coverage badge](#coverage-badge). |
 | `coverage-badge-metric` | `lines` | The figure the badge shows: `lines`, `functions`, `branches`, or `lowest` for the lowest of the three. |
 | `coverage-badge-branch` | `badges` | The branch the badge is published to. |
