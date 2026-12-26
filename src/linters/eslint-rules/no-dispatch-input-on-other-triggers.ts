@@ -63,6 +63,7 @@ export const TOOLKIT_WORKFLOW_INPUT_TYPES: Readonly<Record<string, Readonly<Reco
     'coverage-badge': 'boolean',
     'coverage-badge-branch': 'string',
     'coverage-badge-metric': 'string',
+    'docs-site': 'boolean',
     'gate-command': 'string',
     'install-command': 'string',
     'node-version': 'string',

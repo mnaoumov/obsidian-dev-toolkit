@@ -1,7 +1,8 @@
 name: Obsidian Plugin CI
 
 # A reusable workflow for an Obsidian plugin's CI: it installs the dependencies with the plugin's package manager and
-# runs the plugin's gate. With `coverage-badge` on, it also renders the coverage badge from `coverage/lcov.info` (the
+# runs the plugin's gate, then builds the documentation site of a plugin that has one, so a dead docs link fails here and
+# not in the Pages build that follows a release. With `coverage-badge` on, it also renders the coverage badge from `coverage/lcov.info` (the
 # report `testCoverage` writes) and, on a push to the default branch, publishes it to a branch of its own, so the README
 # can show the measured coverage with no external service:
 #
@@ -71,6 +72,10 @@ on:
         description: The branch the badge is published to, as coverage.svg
         type: string
         default: badges
+      docs-site:
+        description: Build the documentation site after the gate, in a plugin whose package.json has a docs:build script
+        type: boolean
+        default: true
       runs-on:
         description: The runner label of every job (a fixed image by default, so a new ubuntu-latest cannot change the build)
         type: string
@@ -151,6 +156,20 @@ jobs:
           RUN: ${{ steps.settings.outputs.run }}
         # The command is the caller's own input, so it is split into words on purpose.
         run: ${GATE_COMMAND:-$RUN gate}
+
+      # The Pages workflow runs only after a release, too late to notice a page that does not build. The read-only token
+      # lets the build read the repository's homepage and report one that is not the site's URL.
+      - name: Build the documentation site
+        if: inputs.docs-site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.settings.outputs.run }}
+        run: |
+          if [ ! -f package.json ] || ! node --input-type=commonjs -e 'process.exit(JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts?.["docs:build"] ? 0 : 1)'; then
+            echo 'package.json has no docs:build script, so there is no documentation site to build.'
+            exit 0
+          fi
+          $RUN docs:build
 
       - name: Generate the coverage badge
         if: inputs.coverage-badge
