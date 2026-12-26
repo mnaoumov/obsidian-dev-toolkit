@@ -97,6 +97,45 @@ Everything the context exposes is live: the arrays and objects it hands you are 
 
 The `integration-tests:demo-vault` project above is the one [Clicking every button](/obsidian-dev-toolkit/guides/demo-vault/#clicking-every-button) needs. Declaring a project here is only half the job: `scripts/test-integration.ts` has to list it too, or nothing ever runs it.
 
+### Starting with settings in `data.json`
+
+`withPluginData` writes the plugin's `data.json` into a project's vault before Obsidian opens it, so the plugin has those settings at its first load. A screenshot or film project needs it when a first-run notice would cover the frames:
+
+```typescript
+import {
+  defineObsidianPluginVitestConfig,
+  withPluginData
+} from '@mnaoumov/obsidian-dev-toolkit/test-runners/vitest-config';
+
+export const config = defineObsidianPluginVitestConfig({
+  customProjects(context) {
+    return [{
+      test: withPluginData({
+        ...context.desktop,
+        include: ['src/screenshots.desktop-capture.integration.test.ts'],
+        name: 'capture-screenshots:desktop'
+      }, { shouldShowWelcomeNotice: false })
+    }];
+  }
+});
+```
+
+For the offer `@mnaoumov/obsidian-lib`'s `CoreCommandReplacementComponent` shows, pass `createAnsweredCoreCommandReplacementData(['<replacementId>'])` from `@mnaoumov/obsidian-lib/core-command-replacement-answers` as the data, rather than spelling the stored record out.
+
+`withPluginData` swaps the `obsidian-integration-testing/vitest-global-setup-plugin` entry of `globalSetup`, keeps every other entry, and throws when that entry is missing. A project with a global setup of its own merges the data into its `populate` instead:
+
+```typescript
+import { getPluginDataPopulate } from '@mnaoumov/obsidian-dev-toolkit/test-runners/plugin-data';
+import { createSetup } from 'obsidian-integration-testing/vitest-global-setup-plugin';
+
+export const { setup, teardown } = createSetup({
+  populate: () => ({
+    'note.md': '# Note',
+    ...getPluginDataPopulate({ shouldShowWelcomeNotice: false })
+  })
+});
+```
+
 ### The `vmThreads` pool and `globalStubTestFiles`
 
 **`unit-tests` runs on `pool: 'vmThreads'`.** The default pool builds one `jsdom` per test file, and that construction, rather than the tests, is most of a unit suite's time. A VM pool builds it once per worker and gives each file a fresh VM context, so files stay isolated from each other and coverage is unchanged.

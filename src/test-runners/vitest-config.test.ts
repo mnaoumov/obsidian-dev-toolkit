@@ -31,7 +31,8 @@ import {
   DEFAULT_VITEST_REPORTERS,
   defineObsidianPluginVitestConfig,
   INTEGRATION_TEST_TIMEOUT_IN_MILLISECONDS,
-  ObsidianPluginVitestConfigContext
+  ObsidianPluginVitestConfigContext,
+  withPluginData
 } from './vitest-config.ts';
 
 /**
@@ -927,5 +928,28 @@ describe('defineObsidianPluginVitestConfig project isolation', { timeout: PROJEC
 
       expect(fileNamesByProject[projectName]).toEqual(everyFileName);
     }
+  });
+});
+
+describe('withPluginData', () => {
+  const DATA = { count: 1 };
+  const GLOBAL_SETUP = '@mnaoumov/obsidian-dev-toolkit/test-runners/plugin-data-vitest-global-setup';
+
+  it('should swap only the vault-creating setup and keep the transport options', () => {
+    const { android } = new ObsidianPluginVitestConfigContext();
+    expect(withPluginData(android, DATA)).toEqual({
+      ...android,
+      environmentOptions: { ...android.environmentOptions, obsidianPluginData: DATA },
+      globalSetup: ['@mnaoumov/obsidian-dev-toolkit/test-runners/stale-build-global-setup', GLOBAL_SETUP]
+    });
+  });
+
+  it('should accept a single global setup given as a string', () => {
+    expect(withPluginData({ globalSetup: 'obsidian-integration-testing/vitest-global-setup-plugin' }, DATA).globalSetup).toEqual([GLOBAL_SETUP]);
+  });
+
+  it('should refuse a project whose vault comes from another setup', () => {
+    expect(() => withPluginData({ globalSetup: ['./scripts/setup.ts'] }, DATA)).toThrow('[./scripts/setup.ts]');
+    expect(() => withPluginData({}, DATA)).toThrow('getPluginDataPopulate()');
   });
 });

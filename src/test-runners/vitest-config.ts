@@ -16,6 +16,7 @@
  */
 
 import type { VitestReporter } from '@mnaoumov/typescript-dev-toolkit/test-runners/vitest-config';
+import type { GenericObject } from '@mnaoumov/typescript-lib/type-guards';
 import type {
   TestProjectConfiguration,
   TestProjectInlineConfiguration,
@@ -34,6 +35,7 @@ import {
   DESKTOP_PERFORMANCE_TEST_FILE_SUFFIX,
   PERFORMANCE_EVAL_CAP_IN_MILLISECONDS
 } from './performance-eval-cap.ts';
+import { PLUGIN_DATA_ENVIRONMENT_OPTION_NAME } from './plugin-data.ts';
 
 /**
  * The `test` section of a single vitest project entry.
@@ -116,6 +118,8 @@ const UNIT_TEST_GLOBAL_STUBS_PROJECT_NAME = 'unit-tests:global-stubs';
 const STALE_BUILD_GLOBAL_SETUP = '@mnaoumov/obsidian-dev-toolkit/test-runners/stale-build-global-setup';
 
 const DEFAULT_GLOBAL_SETUP = 'obsidian-integration-testing/vitest-global-setup-plugin';
+
+const PLUGIN_DATA_GLOBAL_SETUP = '@mnaoumov/obsidian-dev-toolkit/test-runners/plugin-data-vitest-global-setup';
 
 /*
  * The global setups whose `pluginEnableTiming: 'after-layout-ready'` twin this package ships, keyed by the
@@ -535,6 +539,48 @@ export function defineObsidianPluginVitestConfig(options: DefineObsidianPluginVi
       ],
       reporters: [...context.reporters]
     }
+  };
+}
+
+/**
+ * Seeds the `data.json` of the plugin under test into the vault of a project, before Obsidian opens it, so the plugin
+ * starts with those settings at its first load.
+ *
+ * A screenshot or film project uses it to keep a first-run notice off every frame, such as the core command replacement
+ * offer, with the data `createAnsweredCoreCommandReplacementData` of `@mnaoumov/obsidian-lib` builds:
+ *
+ * ```ts
+ * test: withPluginData({
+ *   ...context.desktop,
+ *   include: ['src/screenshots.desktop-capture.integration.test.ts'],
+ *   name: 'capture-screenshots:desktop'
+ * }, createAnsweredCoreCommandReplacementData(['note-composer']))
+ * ```
+ *
+ * Only the vault-creating entry of `globalSetup` is swapped; the stale-build check and any other entry stay. A project
+ * whose vault comes from a global setup of its own merges `getPluginDataPopulate` into that setup's `populate` instead.
+ *
+ * @param project - The complete project, with its final `environmentOptions` and `globalSetup`.
+ * @param data - The `data.json` content.
+ * @returns A copy of the project that seeds the data.
+ * @throws If the project's `globalSetup` has no `obsidian-integration-testing/vitest-global-setup-plugin` entry.
+ */
+export function withPluginData(project: ObsidianPluginVitestProjectConfig, data: GenericObject): ObsidianPluginVitestProjectConfig {
+  const globalSetup = [project.globalSetup ?? []].flat();
+  // Thrown rather than skipped: the project would otherwise run silently without the data.
+  if (!globalSetup.includes(DEFAULT_GLOBAL_SETUP)) {
+    throw new Error(
+      `withPluginData() replaces ${DEFAULT_GLOBAL_SETUP}, which globalSetup does not list: [${globalSetup.join(', ')}]. A global setup of the plugin's own seeds the data by merging getPluginDataPopulate() into its populate.`
+    );
+  }
+
+  return {
+    ...project,
+    environmentOptions: {
+      ...project.environmentOptions,
+      [PLUGIN_DATA_ENVIRONMENT_OPTION_NAME]: data
+    },
+    globalSetup: globalSetup.map((entry) => entry === DEFAULT_GLOBAL_SETUP ? PLUGIN_DATA_GLOBAL_SETUP : entry)
   };
 }
 

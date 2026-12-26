@@ -44,6 +44,7 @@ await wrapCliTask(() =>
       'jest-setup',
       'test-runners/after-layout-ready-vitest-global-setup',
       'test-runners/integration-test-plugin',
+      'test-runners/plugin-data-vitest-global-setup',
       'vitest-setup'
     ]
   })
