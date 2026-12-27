@@ -31,6 +31,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'no-create-element',
       'no-dispatch-input-on-other-triggers',
       'no-dynamic-node-builtin-import',
+      'no-hand-made-notice-button',
       'no-local-obsidian-internals',
       'no-monkey-around-import',
       'no-over-cap-wait-in-eval-in-obsidian',

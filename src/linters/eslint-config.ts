@@ -537,6 +537,21 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A notice's buttons go through the `buttons` option of `PluginNoticeComponent.showNotice()`, or a row built with
+       * `createNoticeButtons()`: bare ones touch each other, and a long label is cut off. Tests are exempt: a fixture
+       * may build any button.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/no-hand-made-notice-button': 'error'
+      }
+    },
+    {
+      /*
        * A value to copy is shown with `CopyableValueComponent`, never in a read-only text box beside a copy button,
        * which cuts a long value off. Tests are exempt: a fixture may build any control.
        */
