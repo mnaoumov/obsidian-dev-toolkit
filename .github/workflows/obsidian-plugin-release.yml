@@ -399,8 +399,11 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Create the AVD
-        # The four settings are minimums: the defaults give a device that fails in ways that look like plugin bugs, and a
-        # full data partition shows as a WebView readiness timeout rather than a full disk.
+        # The first four settings are minimums: the defaults give a device that fails in ways that look like plugin bugs, and
+        # a full data partition shows as a WebView readiness timeout rather than a full disk. The screen is a phone's
+        # (412x915 CSS pixels): with no device profile avdmanager writes 320x640, where a notice or a menu covers what a
+        # test taps. At 160 dpi a CSS pixel is one device pixel, which keeps the software rendering fast: at 1080x2400 the
+        # runner is slow enough to break short waits.
         run: |
           config="$ANDROID_AVD_HOME/$AVD_NAME.avd/config.ini"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -416,10 +419,10 @@ jobs:
             exit 1
           fi
           # Rewritten rather than appended, so no key is there twice.
-          for key in disk.dataPartition.size hw.cpu.ncore hw.ramSize vm.heapSize; do
+          for key in disk.dataPartition.size hw.cpu.ncore hw.ramSize vm.heapSize hw.lcd.width hw.lcd.height hw.lcd.density; do
             sed -i "/^${key}=/d" "$config"
           done
-          printf '%s\n' 'disk.dataPartition.size=16G' 'hw.cpu.ncore=4' 'hw.ramSize=4096' 'vm.heapSize=512' >> "$config"
+          printf '%s\n' 'disk.dataPartition.size=16G' 'hw.cpu.ncore=4' 'hw.ramSize=4096' 'vm.heapSize=512' 'hw.lcd.width=412' 'hw.lcd.height=915' 'hw.lcd.density=160' >> "$config"
           cat "$config"
 
       - name: Boot the emulator
