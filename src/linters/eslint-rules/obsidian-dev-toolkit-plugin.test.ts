@@ -50,6 +50,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'prefer-for-each-window',
       'prefer-path-settings',
       'prefer-view-of-type',
+      'release-runs-integration-tests',
       'require-component-suffix',
       'require-plugin-api-contract-schemas',
       'workaround-canary'

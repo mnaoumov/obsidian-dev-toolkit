@@ -1,0 +1,17 @@
+name: Release
+
+# The fixed shape: both commands are set.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        type: string
+
+jobs:
+  release:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@19.3.0
+    with:
+      bump: ${{ inputs.bump }}
+      integration-command: npm run test:integration:desktop
+      android-integration-command: npm run test:integration:android

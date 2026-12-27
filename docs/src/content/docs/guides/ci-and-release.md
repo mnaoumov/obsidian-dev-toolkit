@@ -166,6 +166,7 @@ jobs:
       bump: ${{ inputs.bump }}
       dry-run: ${{ inputs.dry-run }}
       integration-command: npm run test:integration:desktop
+      android-integration-command: npm run test:integration:android
 ```
 
 Start it from the repository's Actions tab, or with `gh workflow run release.yml -f bump=patch`. The `concurrency` group keeps two releases from running at once. The run goes through these jobs:
@@ -185,7 +186,7 @@ With `dry-run` on, `prepare` runs the release script with `--dry-run` as well an
 | `bump` | empty | `major`, `minor`, `patch`, `premajor`, `preminor`, `prepatch`, `prerelease` or an exact version. Empty releases a pushed tag, as above. |
 | `dry-run` | `false` | Stop after the release script's dry run. |
 | `gate-command` | empty | The command that checks the plugin, as in CI. When it is empty, it is `<package manager> run gate`. |
-| `integration-command` | empty | A command run after the gate under a virtual display, such as `npm run test:integration:desktop`. Nothing runs when it is empty. |
+| `integration-command` | empty | A command run after the gate under a virtual display, such as `npm run test:integration:desktop`. Nothing runs when it is empty, so the lint rule `obsidian-dev-toolkit/release-runs-integration-tests` reports a plugin that has a suite and leaves this or the next input out. |
 | `android-integration-command` | empty | A command run in the `android` job against an Android emulator with Obsidian installed, such as `npm run test:integration:android`. The job is skipped when it is empty. |
 
 The tag and the branch are pushed with `GITHUB_TOKEN`, so a branch protection rule or ruleset that refuses that token's pushes to the default branch fails `publish-branch`. The release is public by then, so fast-forward the branch to the tag by hand. A push made with `GITHUB_TOKEN` starts no other workflow, so a tag-push release workflow beside this one does not release the tag again. The issues the release carries are not closed by the workflow, because that would put an `issues: write` token beside the plugin's installed dependencies; `release:ci` below closes them.
