@@ -38,6 +38,7 @@ import { preferCoreCommandReplacementComponent } from './prefer-core-command-rep
 import { preferForEachWindow } from './prefer-for-each-window.ts';
 import { preferPathSettings } from './prefer-path-settings.ts';
 import { preferViewOfType } from './prefer-view-of-type.ts';
+import { releaseRunsIntegrationTests } from './release-runs-integration-tests.ts';
 import { requireComponentSuffix } from './require-component-suffix.ts';
 import { requirePluginApiContractSchemas } from './require-plugin-api-contract-schemas.ts';
 import { workaroundCanary } from './workaround-canary.ts';
@@ -86,6 +87,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'prefer-for-each-window': preferForEachWindow,
     'prefer-path-settings': preferPathSettings,
     'prefer-view-of-type': preferViewOfType,
+    'release-runs-integration-tests': releaseRunsIntegrationTests,
     'require-component-suffix': requireComponentSuffix,
     'require-plugin-api-contract-schemas': requirePluginApiContractSchemas,
     'workaround-canary': workaroundCanary

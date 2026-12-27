@@ -1,0 +1,17 @@
+name: Release
+
+# A command left out on purpose, with its reason.
+# No android-integration-command: the emulator has no hardware keyboard, so run the suite locally.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        type: string
+
+jobs:
+  release:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@19.3.0
+    with:
+      bump: ${{ inputs.bump }}
+      integration-command: npm run test:integration:desktop

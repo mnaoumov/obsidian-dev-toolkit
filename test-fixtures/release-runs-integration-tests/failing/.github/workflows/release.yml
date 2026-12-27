@@ -1,0 +1,15 @@
+name: Release
+
+# The defect: a cross-platform suite exists, and the release runs it on neither platform.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        type: string
+
+jobs:
+  release:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@19.3.0
+    with:
+      bump: ${{ inputs.bump }}
