@@ -19,6 +19,7 @@ import { noBareVaultSetConfig } from './no-bare-vault-set-config.ts';
 import { noCreateElement } from './no-create-element.ts';
 import { noDispatchInputOnOtherTriggers } from './no-dispatch-input-on-other-triggers.ts';
 import { noDynamicNodeBuiltinImport } from './no-dynamic-node-builtin-import.ts';
+import { noHandMadeNoticeButton } from './no-hand-made-notice-button.ts';
 import { noLocalObsidianInternals } from './no-local-obsidian-internals.ts';
 import { noMonkeyAroundImport } from './no-monkey-around-import.ts';
 import { noOverCapWaitInEvalInObsidian } from './no-over-cap-wait-in-eval-in-obsidian.ts';
@@ -68,6 +69,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'no-create-element': noCreateElement,
     'no-dispatch-input-on-other-triggers': noDispatchInputOnOtherTriggers,
     'no-dynamic-node-builtin-import': noDynamicNodeBuiltinImport,
+    'no-hand-made-notice-button': noHandMadeNoticeButton,
     'no-local-obsidian-internals': noLocalObsidianInternals,
     'no-monkey-around-import': noMonkeyAroundImport,
     'no-over-cap-wait-in-eval-in-obsidian': noOverCapWaitInEvalInObsidian,
