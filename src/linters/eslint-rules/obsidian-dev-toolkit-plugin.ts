@@ -23,6 +23,7 @@ import { noHandMadeNoticeButton } from './no-hand-made-notice-button.ts';
 import { noLocalObsidianInternals } from './no-local-obsidian-internals.ts';
 import { noMonkeyAroundImport } from './no-monkey-around-import.ts';
 import { noOverCapWaitInEvalInObsidian } from './no-over-cap-wait-in-eval-in-obsidian.ts';
+import { noRawNotice } from './no-raw-notice.ts';
 import { noReadOnlyCopyableTextInput } from './no-read-only-copyable-text-input.ts';
 import { noSplitSentenceLocaleKeys } from './no-split-sentence-locale-keys.ts';
 import { noUntrustedInputEvents } from './no-untrusted-input-events.ts';
@@ -73,6 +74,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'no-local-obsidian-internals': noLocalObsidianInternals,
     'no-monkey-around-import': noMonkeyAroundImport,
     'no-over-cap-wait-in-eval-in-obsidian': noOverCapWaitInEvalInObsidian,
+    'no-raw-notice': noRawNotice,
     'no-read-only-copyable-text-input': noReadOnlyCopyableTextInput,
     'no-split-sentence-locale-keys': noSplitSentenceLocaleKeys,
     'no-untrusted-input-events': noUntrustedInputEvents,
