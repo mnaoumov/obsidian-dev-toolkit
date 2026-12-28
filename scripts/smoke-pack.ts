@@ -18,7 +18,8 @@ const BINS_WITHOUT_HELP = [
   'generate-coverage-badge',
   'generate-vscode-debug-config',
   'start-obsidian-for-debugging',
-  'update-workflow-pins'
+  'update-workflow-pins',
+  'write-release-notes'
 ];
 
 await wrapCliTask(() =>
