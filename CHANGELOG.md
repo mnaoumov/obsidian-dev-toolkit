@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 19.4.1
+
+This release has 1 fix.
+
+### Fixed
+
+- **ci:** bound the emulator boot of a release, and free the disk space a private runner lacks
+
 ## 19.4.0
 
 This release has 8 new features and 1 fix. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
