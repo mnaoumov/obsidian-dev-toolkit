@@ -232,7 +232,8 @@
     "generate-coverage-badge": "bin/generate-coverage-badge.mjs",
     "generate-vscode-debug-config": "bin/generate-vscode-debug-config.mjs",
     "start-obsidian-for-debugging": "bin/start-obsidian-for-debugging.mjs",
-    "update-workflow-pins": "bin/update-workflow-pins.mjs"
+    "update-workflow-pins": "bin/update-workflow-pins.mjs",
+    "write-release-notes": "bin/write-release-notes.mjs"
   },
   "files": [
     "**/package.json",

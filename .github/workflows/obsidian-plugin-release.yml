@@ -925,6 +925,10 @@ jobs:
 
       - name: Collect the release
         # The release job receives this folder and nothing else: the assets, and the notes when there is a CHANGELOG.md.
+        # The notes command asks `gh` for the repository's address, with the job's read-only token.
+        env:
+          EXEC: ${{ steps.settings.outputs.exec }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           folder="$RUNNER_TEMP/release"
           rm -rf "$folder"
@@ -948,24 +952,13 @@ jobs:
             echo '::notice::There is no CHANGELOG.md, so the release notes are generated from the changes since the previous release.'
             exit 0
           fi
-          # The section is the lines under the `## <version>` heading (also `## [<version>]`, `## v<version>` or the
-          # version followed by a date), up to the next `## ` heading, without its leading blank lines.
-          awk -v version="$TAG" '
-            /^## / {
-              if (inside) { exit }
-              heading = $0
-              sub(/^## +/, "", heading)
-              sub(/^\[/, "", heading)
-              sub(/\]/, "", heading)
-              sub(/^v/, "", heading)
-              split(heading, words, /[ \t]/)
-              inside = words[1] == version
-              next
-            }
-            inside && (started || NF) { started = 1; print }
-          ' CHANGELOG.md > "$folder/notes.md"
-          if ! grep -q '[^[:space:]]' "$folder/notes.md"; then
-            echo "::error::CHANGELOG.md has no section for $TAG, so the release would have no notes. Add a '## $TAG' section describing the release."
+          # The tag's section, then the `**Full Changelog**` compare link: the same function `npm run release` uses.
+          if ! $EXEC write-release-notes "$TAG" "$folder/notes.md"; then
+            echo "::error::The release notes of $TAG could not be written. The reason is in the line above."
+            exit 1
+          fi
+          if ! tail -n 1 "$folder/notes.md" | grep -qE '^\*\*Full Changelog\*\*: https?://[^ ]+/(compare/[^ ]+\.\.\.|commits/)'; then
+            echo "::error::The release notes of $TAG do not end with the **Full Changelog** compare link."
             exit 1
           fi
 
