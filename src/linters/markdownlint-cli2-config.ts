@@ -61,7 +61,8 @@ export const obsidianMarkdownlintCli2Config: MarkdownlintCli2ConfigSchema = {
     [MOBILE_SCREENSHOT_STATUS_BAR_RULE_NAME]: true,
     // User-facing text says "properties"; "frontmatter" only for the raw YAML block, code and the API. A repository
     // whose text is about the raw YAML overrides this key with `{ allowedPhrases: [...] }`, and skips a file with
-    // `{ excludedFiles: [...] }`; `AGENTS.md`, `CHANGELOG.md` and `CLAUDE.md` are skipped already.
+    // `{ excludedFiles: [...] }`; `AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md` and the agent topic files under `docs/agents/`
+    // and `.agents/docs/` are skipped already.
     [NO_USER_FACING_FRONTMATTER_RULE_NAME]: true,
     [PLUGIN_NAME_AS_CODE_RULE_NAME]: true,
     // Checks only a plugin's repository-root README.md: its one-line description under the H1 must equal
