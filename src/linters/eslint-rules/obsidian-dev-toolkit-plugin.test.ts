@@ -35,6 +35,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'no-local-obsidian-internals',
       'no-monkey-around-import',
       'no-over-cap-wait-in-eval-in-obsidian',
+      'no-raw-notice',
       'no-read-only-copyable-text-input',
       'no-split-sentence-locale-keys',
       'no-untrusted-input-events',
