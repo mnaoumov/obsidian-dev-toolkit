@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## 19.5.0
+
+This release has 1 new feature, 1 fix and 1 documentation change. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **lint:** skip agent topic files in no-user-facing-frontmatter, and split AGENTS.md into them
+
+### Fixed
+
+- **release:** write the release notes with the function a local release uses
+
+### Documentation
+
+- say how a command without --help joins the pack smoke
+
 ## 19.4.1
 
 This release has 1 fix.
