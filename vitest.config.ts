@@ -11,7 +11,7 @@ const INTEGRATION_TEST_FILES = 'src/**/*.integration.test.ts';
 const OBSIDIAN_INTEGRATION_TEST_FILES = 'src/**/*.obsidian.integration.test.ts';
 
 // Every `@typescript-eslint/rule-tester` case builds a type-aware program, so these run one file at a time in a
-// shared worker; see AGENTS.md on why a timeout here is machine load rather than a broken rule.
+// shared worker; see docs/agents/unit-tests.md on why a timeout here is machine load rather than a broken rule.
 const ESLINT_TYPECHECK_GROUP_ORDER = 1;
 // The first case of a type-aware file pays the cold program build: about 9 s on an idle machine, past 60 s under a
 // loaded bulk run. Keep the budget here: a per-file `vi.setConfig({ testTimeout })` overrides it.

@@ -52,8 +52,12 @@ describe('no-user-facing-frontmatter', () => {
     expect(await lintMarkdown('Keep the frontmatter delimiters.\n', { allowedPhrases: [''] })).toHaveLength(1);
   });
 
-  it.each(['AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md', 'docs/CHANGELOG.md'])('should skip %s', async (name) => {
+  it.each(['AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md', 'docs/CHANGELOG.md', 'docs/agents/release.md', '.agents/docs/scripts/build.md'])('should skip %s', async (name) => {
     expect(await lintMarkdown('The frontmatter.\n', true, name)).toEqual([]);
+  });
+
+  it.each(['docs/agents.md', 'docs/agents-guide/release.md', 'demo-vault/docs/agents/release.md'])('should read %s, which is no agent topic file', async (name) => {
+    expect(await lintMarkdown('The frontmatter.\n', true, name)).toHaveLength(1);
   });
 
   it('should skip the files a project excludes, by name or by path', async () => {

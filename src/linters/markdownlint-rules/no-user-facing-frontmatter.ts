@@ -18,9 +18,9 @@
  *
  * The gloss "the YAML frontmatter at the top of the note" is allowed once per file, and reported from its second use.
  *
- * Files whose readers are developers or whose text is already published are skipped by name:
- * {@link DEFAULT_EXCLUDED_FILE_NAMES}, plus the `excludedFiles` option, each a file name or a path from the
- * repository root.
+ * Files whose readers are developers or whose text is already published are skipped: {@link DEFAULT_EXCLUDED_FILE_NAMES}
+ * by name, everything under {@link DEFAULT_EXCLUDED_FOLDERS}, plus the `excludedFiles` option, each a file name or a path
+ * from the repository root.
  *
  * No autofix: "frontmatter" becomes "properties" with the sentence rewritten around it, and the right noun phrase
  * ("the properties", "a property") needs judgement.
@@ -54,12 +54,18 @@ export const NO_USER_FACING_FRONTMATTER_RULE_NAME = 'no-user-facing-frontmatter'
 export const DEFAULT_EXCLUDED_FILE_NAMES: readonly string[] = ['AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md'];
 
 /**
+ * The folders skipped by default, as paths from the repository root: the topic files an `AGENTS.md` too long to load
+ * whole into every session is split into, whose reader is the same developer.
+ */
+export const DEFAULT_EXCLUDED_FOLDERS: readonly string[] = ['.agents/docs', 'docs/agents'];
+
+/**
  * The options of the Markdown rule.
  */
 export interface NoUserFacingFrontmatterRuleOptions extends FrontmatterWordRuleOptions {
   /**
    * More files to skip, each a file name or a path from the repository root, on top of
-   * {@link DEFAULT_EXCLUDED_FILE_NAMES}.
+   * {@link DEFAULT_EXCLUDED_FILE_NAMES} and {@link DEFAULT_EXCLUDED_FOLDERS}.
    */
   readonly excludedFiles?: readonly string[];
 }
@@ -213,7 +219,8 @@ function isExcludedFile(fileName: string, excludedFiles: readonly string[]): boo
   }
 
   const relativePath = relative(process.cwd(), resolve(process.cwd(), fileName)).replaceAll('\\', '/');
-  return excludedFiles.some((excludedFile) => excludedFile === name || excludedFile.replaceAll('\\', '/') === relativePath);
+  return DEFAULT_EXCLUDED_FOLDERS.some((folder) => relativePath.startsWith(`${folder}/`))
+    || excludedFiles.some((excludedFile) => excludedFile === name || excludedFile.replaceAll('\\', '/') === relativePath);
 }
 
 /**
