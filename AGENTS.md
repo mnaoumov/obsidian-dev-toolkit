@@ -39,7 +39,7 @@ Build:
 
 - **Before you change a bundler adapter, a build option or feature, or the minification or size of `main.js`:** [bundlers.md](./docs/agents/bundlers.md). Then run `npm run test:integration`, and `npm run test:integration:obsidian` by hand, since CI has no Obsidian
 - **When a production build fails the mobile load check, or before you change that check:** [mobile-load-check.md](./docs/agents/mobile-load-check.md)
-- **Before you change a `build:*` step, the barrels, `templates/` or the two plugins shipped in `dist/`:** [build-output.md](./docs/agents/build-output.md)
+- **Before you change a `build:*` step, the barrels, `templates/` or the two plugins shipped in `dist/`, or add a command to `bin/`:** [build-output.md](./docs/agents/build-output.md)
 - **Before you change a function that is serialized into the emitted banner (`preprocess-plugin.ts`), or let `lint:fix` touch one:** [banner-functions.md](./docs/agents/banner-functions.md) (L15)
 - **Before you add a module that uses a Node builtin, `window.electron` or a mobile-only API, or name its test:** [platform-only-modules.md](./docs/agents/platform-only-modules.md) (L5). Such a module takes a `desktop-` or `mobile-` file name prefix, and importing it must be safe on both platforms
 - **Before you change vault deployment, the `reload` option, the debugging commands or `deploy-to-device`:** [dev-loop.md](./docs/agents/dev-loop.md)
