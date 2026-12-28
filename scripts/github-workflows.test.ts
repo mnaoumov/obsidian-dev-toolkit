@@ -807,9 +807,13 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
   });
 
   describe('Collect the release', () => {
+    const COMPARE_LINK = '**Full Changelog**: https://github.com/owner/plugin/compare/1.2.2...1.2.3';
+
+    // Stands in for the installed command: it gives the notes in `written-notes.md`, and fails without that file.
     async function collect(): Promise<StepResult> {
       const release = await readWorkflow('obsidian-plugin-release.yml');
-      return runStep(getRun(release, 'Collect the release'), folder, { RUNNER_TEMP: toPosix(join(folder, 'runner-temp')), TAG: '1.2.3' });
+      await writeFile(join(folder, 'exec.sh'), '[ "$1" = write-release-notes ] && [ "$2" = 1.2.3 ] && cp written-notes.md "$3"\n');
+      return runStep(getRun(release, 'Collect the release'), folder, { EXEC: 'bash exec.sh', RUNNER_TEMP: toPosix(join(folder, 'runner-temp')), TAG: '1.2.3' });
     }
 
     async function readNotes(): Promise<string> {
@@ -841,28 +845,34 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       expect(result.output).toContain('::error::dist/build has no file to release.');
     });
 
-    it('should take the tag\'s CHANGELOG.md section as the notes', async () => {
-      await writeFile(
-        join(folder, 'CHANGELOG.md'),
-        '# CHANGELOG\n\n## 1.2.4\n\nNewer.\n\n## 1.2.3\n\nThis release has 1 fix.\n\n### Fixed\n\n- **scope:** a fix\n\n## 1.2.2\n\nOlder.\n'
-      );
+    it('should take the notes from the installed write-release-notes command', async () => {
+      await writeFile(join(folder, 'CHANGELOG.md'), '# CHANGELOG\n');
+      await writeFile(join(folder, 'written-notes.md'), `- a fix\n\n${COMPARE_LINK}\n`);
       const result = await collect();
       expect(result.status, result.output).toBe(0);
-      expect(await readNotes()).toBe('This release has 1 fix.\n\n### Fixed\n\n- **scope:** a fix\n\n');
+      expect(await readNotes()).toBe(`- a fix\n\n${COMPARE_LINK}\n`);
     });
 
-    it.each(['## [1.2.3] - 2026-11-19', '## v1.2.3', '## 1.2.3 (2026-11-19)'])('should find the section under %s', async (heading) => {
-      await writeFile(join(folder, 'CHANGELOG.md'), `# CHANGELOG\n\n${heading}\n\n- a fix\n\n## [1.2.30]\n\n- another\n`);
+    it('should accept the commits link of a first release', async () => {
+      await writeFile(join(folder, 'CHANGELOG.md'), '# CHANGELOG\n');
+      await writeFile(join(folder, 'written-notes.md'), `- a fix\n\n${COMPARE_LINK.replace('compare/1.2.2...', 'commits/')}\n`);
       const result = await collect();
       expect(result.status, result.output).toBe(0);
-      expect(await readNotes()).toBe('- a fix\n\n');
     });
 
-    it('should fail when CHANGELOG.md has no section for the tag', async () => {
-      await writeFile(join(folder, 'CHANGELOG.md'), '# CHANGELOG\n\n## 1.2.30\n\n- another\n\n## 1.2.3\n\n');
+    it('should fail when the command fails, as it does without a section for the tag', async () => {
+      await writeFile(join(folder, 'CHANGELOG.md'), '# CHANGELOG\n');
       const result = await collect();
       expect(result.status).toBe(1);
-      expect(result.output).toContain('::error::CHANGELOG.md has no section for 1.2.3');
+      expect(result.output).toContain('::error::The release notes of 1.2.3 could not be written');
+    });
+
+    it('should refuse notes that do not end with the compare link', async () => {
+      await writeFile(join(folder, 'CHANGELOG.md'), '# CHANGELOG\n');
+      await writeFile(join(folder, 'written-notes.md'), `${COMPARE_LINK}\n\n- a fix\n`);
+      const result = await collect();
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('do not end with the **Full Changelog** compare link');
     });
   });
 

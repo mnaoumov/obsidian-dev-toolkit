@@ -3,7 +3,7 @@
  *
  * Keeps a plugin's calls to this package's reusable workflows (`uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/<file>@<ref>`)
  * on the release of `@mnaoumov/obsidian-dev-toolkit` the plugin installs. The workflows run the package's own commands
- * (`generate-coverage-badge`, `archive-demo-vault`) from the plugin's `node_modules`, so a pin left at an older release
+ * (`generate-coverage-badge`, `archive-demo-vault`, `write-release-notes`) from the plugin's `node_modules`, so a pin left at an older release
  * runs an older release workflow against newer commands, and misses every fix made to the workflow since.
  *
  * {@link validateProjectWorkflowPins} reports each pin that names another release; {@link updateWorkflowPins} moves them all.
