@@ -288,7 +288,7 @@ function getLicenseConfigs(): Linter.Config[] {
  * The in-house `manifest-*` rules hold only what upstream does not check, and report nothing it already does.
  * `manifest.json` is strict JSON, so an `eslint-disable` comment in it is a parse error AND would stop Obsidian
  * loading the plugin. That makes the config the only place a check can be waived, which is why each in-house
- * check is a rule of its own, and why a grandfathered word is waived through `validate-manifest`'s own options:
+ * check is a rule of its own, and why a word an existing plugin already uses is waived through `validate-manifest`'s own options:
  * `allowedWords` for one word in one field.
  */
 function getManifestConfigs(): Linter.Config[] {
@@ -334,7 +334,7 @@ function getManifestConfigs(): Linter.Config[] {
  * imports — its own source says "Static import declarations can never be guarded at runtime", so it reports every
  * `ImportDeclaration` of a builtin unconditionally and only `import()` / `require()` get guard-awareness. It is
  * also one the consumer CANNOT WAIVE: the directory runner sets
- * `eslint-comments/no-restricted-disable: ['error', 'obsidianmd/*', ...]`, whitelisting only
+ * `eslint-comments/no-restricted-disable: ['error', 'obsidianmd/*', ...]`, exempting only
  * `obsidianmd/ui/sentence-case`, so an inline disable of it trades a warning for an error in a review. That is why
  * every exemption below has to live here in the shared config rather than as a comment at the call site.
  *
