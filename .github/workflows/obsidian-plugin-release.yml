@@ -16,6 +16,11 @@ name: Obsidian Plugin Release
 # tag alone, releases it as tag mode does, and only then fast-forwards the default branch to the release commit. With
 # `dry-run` on it stops after the release script's dry run, and nothing is pushed.
 #
+# A probe (`probe` and `dry-run` both on) tries the gate and the suites out on the branch that started the run, and is
+# green whatever they say: `probe-result` writes each outcome to the run's summary and to the `probe-result` artifact. It
+# is for a branch where a failure is expected, since `GitHub` mails the owner about every red run. A failure outside the
+# tests, such as an install or an emulator that does not boot, still fails the run, because nothing was measured then.
+#
 # A tag with a `-` in it makes a pre-release. A release that is already published is never changed: its assets are what
 # users downloaded and what the attestations name, so release a new version instead. Only a draft's assets are replaced.
 # A release already published with this build's assets, as a local `npm run release` leaves it before this run starts,
@@ -141,6 +146,10 @@ on:
         description: In bump mode, run the gate and the release script's dry run, and push nothing
         type: boolean
         default: false
+      probe:
+        description: With bump and dry-run set, run the gate and the suites on the branch that started the run, and end green whatever they say (see the probe-result artifact)
+        type: boolean
+        default: false
       gate-command:
         description: The command that checks the plugin (`<package manager> run gate` when empty)
         type: string
@@ -176,12 +185,15 @@ on:
 
 jobs:
   gate:
-    if: inputs.bump != ''
+    # A probe without `bump` runs it too, to be refused by the input check.
+    if: inputs.bump != '' || inputs.probe
     runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: read
     outputs:
       base-sha: ${{ steps.base.outputs.base-sha }}
+      gate-outcome: ${{ steps.gate.outcome }}
+      integration-outcome: ${{ steps.integration.outcome }}
     env:
       # The install runs the `prepare` script, which installs husky -- pointless in CI.
       HUSKY: 0
@@ -190,8 +202,14 @@ jobs:
         env:
           BUMP: ${{ inputs.bump }}
           DRAFT: ${{ inputs.draft }}
+          DRY_RUN: ${{ inputs.dry-run }}
+          PROBE: ${{ inputs.probe }}
           TAG_INPUT: ${{ inputs.tag }}
         run: |
+          if [ "$PROBE" = 'true' ] && { [ -z "$BUMP" ] || [ "$DRY_RUN" != 'true' ]; }; then
+            echo '::error::A probe releases nothing: set bump and dry-run: true beside it.'
+            exit 1
+          fi
           case "$BUMP" in
             major | minor | patch | premajor | preminor | prepatch | prerelease) ;;
             *)
@@ -213,7 +231,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          # A probe tries out the branch that started it; a release is always cut from the default branch.
+          ref: ${{ inputs.probe && github.ref || github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Record the gated commit
@@ -276,6 +295,8 @@ jobs:
         run: ${{ steps.settings.outputs.install }}
 
       - name: Gate
+        id: gate
+        continue-on-error: ${{ inputs.probe }}
         env:
           GATE_COMMAND: ${{ inputs.gate-command }}
           RUN: ${{ steps.settings.outputs.run }}
@@ -290,7 +311,9 @@ jobs:
           sudo apt-get install -y xvfb libnss3 libgbm1 libgtk-3-0
 
       - name: Run the integration tests
+        id: integration
         if: inputs.integration-command != ''
+        continue-on-error: ${{ inputs.probe }}
         env:
           # On a Linux runner the toolkit's desktop projects download Obsidian; the harness reads the release list
           # through the GitHub API with this token, so it is not held to the anonymous rate limit. The job's token
@@ -307,6 +330,8 @@ jobs:
     permissions:
       contents: read
     timeout-minutes: 60
+    outputs:
+      integration-outcome: ${{ steps.integration.outcome }}
     env:
       # Where the AVD lives, pinned for every step: avdmanager and the emulator each pick their AVD folder from
       # ANDROID_AVD_HOME, ANDROID_USER_HOME or ANDROID_SDK_HOME before ~/.android/avd, and the hosted runners set some of
@@ -469,6 +494,8 @@ jobs:
           adb shell appops set md.obsidian MANAGE_EXTERNAL_STORAGE allow
 
       - name: Run the Android integration tests
+        id: integration
+        continue-on-error: ${{ inputs.probe }}
         env:
           ANDROID_INTEGRATION_COMMAND: ${{ inputs.android-integration-command }}
         # The command is the caller's own input, run by a shell so it may chain commands with `&&`.
@@ -488,11 +515,47 @@ jobs:
             emulator.log
           if-no-files-found: ignore
 
+  probe-result:
+    needs: [gate, android]
+    if: ${{ !cancelled() && inputs.probe }}
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Write the outcomes
+        # `skipped` is a suite with no command, or one the run never reached because its job failed before it.
+        env:
+          ANDROID_OUTCOME: ${{ needs.android.outputs.integration-outcome || 'skipped' }}
+          BASE_SHA: ${{ needs.gate.outputs.base-sha }}
+          GATE_OUTCOME: ${{ needs.gate.outputs.gate-outcome || 'skipped' }}
+          INTEGRATION_OUTCOME: ${{ needs.gate.outputs.integration-outcome || 'skipped' }}
+        run: |
+          printf '{ "sha": "%s", "gate": "%s", "integration": "%s", "android-integration": "%s" }\n' "$BASE_SHA" "$GATE_OUTCOME" "$INTEGRATION_OUTCOME" "$ANDROID_OUTCOME" > "$RUNNER_TEMP/probe-result.json"
+          {
+            echo "## Probe of $BASE_SHA"
+            echo
+            echo 'A probe is green whatever its tests say. Their outcomes:'
+            echo
+            echo '| Tests | Outcome |'
+            echo '| --- | --- |'
+            echo "| Gate | $GATE_OUTCOME |"
+            echo "| Integration | $INTEGRATION_OUTCOME |"
+            echo "| Android integration | $ANDROID_OUTCOME |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the outcomes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-result
+          path: ${{ runner.temp }}/probe-result.json
+          if-no-files-found: error
+
   prepare:
     needs: [gate, android]
     # `android` is skipped unless android-integration-command is set, and a skipped need skips this job unless its
     # condition says otherwise.
-    if: ${{ !cancelled() && needs.gate.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
+    if: ${{ !cancelled() && !inputs.probe && needs.gate.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') }}
     runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: read
@@ -701,7 +764,7 @@ jobs:
   build:
     needs: push-tag
     # In tag mode `push-tag` is skipped; in bump mode the release waits for the pushed tag.
-    if: ${{ !cancelled() && (needs.push-tag.result == 'success' || (needs.push-tag.result == 'skipped' && inputs.bump == '')) }}
+    if: ${{ !cancelled() && (needs.push-tag.result == 'success' || (needs.push-tag.result == 'skipped' && inputs.bump == '' && !inputs.probe)) }}
     runs-on: ${{ inputs.runs-on }}
     permissions:
       contents: read

@@ -185,11 +185,48 @@ With `dry-run` on, `prepare` runs the release script with `--dry-run` as well an
 | --- | --- | --- |
 | `bump` | empty | `major`, `minor`, `patch`, `premajor`, `preminor`, `prepatch`, `prerelease` or an exact version. Empty releases a pushed tag, as above. |
 | `dry-run` | `false` | Stop after the release script's dry run. |
+| `probe` | `false` | Try the gate and the suites out and end green whatever they say, as below. It needs `bump` and `dry-run`. |
 | `gate-command` | empty | The command that checks the plugin, as in CI. When it is empty, it is `<package manager> run gate`. |
 | `integration-command` | empty | A command run after the gate under a virtual display, such as `npm run test:integration:desktop`. Nothing runs when it is empty, so the lint rule `obsidian-dev-toolkit/release-runs-integration-tests` reports a plugin that has a suite and leaves this or the next input out. |
 | `android-integration-command` | empty | A command run in the `android` job against an Android emulator with Obsidian installed, such as `npm run test:integration:android`. The job is skipped when it is empty. |
 
 The tag and the branch are pushed with `GITHUB_TOKEN`, so a branch protection rule or ruleset that refuses that token's pushes to the default branch fails `publish-branch`. The release is public by then, so fast-forward the branch to the tag by hand. A push made with `GITHUB_TOKEN` starts no other workflow, so a tag-push release workflow beside this one does not release the tag again. The issues the release carries are not closed by the workflow, because that would put an `issues: write` token beside the plugin's installed dependencies; `release:ci` below closes them.
+
+### Probe a suite on the CI runner
+
+`GitHub` mails you about every red run, so trying a suite out on the runner until it passes fills your inbox with failures you expected. A probe runs the same gate and suites, and is green whatever they say. Put it in the caller on a branch of its own, so the default branch keeps a workflow that fails when it should:
+
+```yaml
+# .github/workflows/release.yml, on the branch only
+jobs:
+  release:
+    uses: mnaoumov/obsidian-dev-toolkit/.github/workflows/obsidian-plugin-release.yml@main
+    with:
+      bump: patch
+      dry-run: true
+      probe: true
+      integration-command: npm run test:integration:desktop
+      android-integration-command: npm run test:integration:android
+```
+
+Push the branch, start it with `gh workflow run release.yml --ref <branch> -f bump=patch -f dry-run=true`, and read the outcomes when it ends:
+
+```bash
+gh run download <run-id> -n probe-result
+cat probe-result.json
+```
+
+```json
+{ "sha": "0c96972...", "gate": "success", "integration": "failure", "android-integration": "success" }
+```
+
+The same table is in the run's summary. A probe differs from a plain dry run in three ways:
+
+1. It checks out the branch that started it, not the default branch, so a fix can be tried before it is merged.
+2. A failed gate or desktop suite does not keep the Android suite from running.
+3. It stops after the suites: the release script does not run.
+
+A suite with no command is `skipped`. A failure outside the tests, such as an install that fails or an emulator that does not boot, still makes the run red, because nothing was measured then.
 
 ### Start a release from your machine
 

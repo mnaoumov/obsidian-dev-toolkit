@@ -67,12 +67,13 @@ interface WorkflowJob {
 }
 
 interface WorkflowStep {
-  readonly env?: Record<string, string>;
-  readonly if?: string;
-  readonly name: string;
-  readonly run?: string;
-  readonly uses?: string;
-  readonly with?: Record<string, boolean | number | string>;
+  readonly 'continue-on-error'?: string;
+  readonly 'env'?: Record<string, string>;
+  readonly 'if'?: string;
+  readonly 'name': string;
+  readonly 'run'?: string;
+  readonly 'uses'?: string;
+  readonly 'with'?: Record<string, boolean | number | string>;
 }
 
 interface WorkflowTriggers {
@@ -83,6 +84,7 @@ const WORKFLOWS_FOLDER = resolve(import.meta.dirname, '../.github/workflows');
 const REUSABLE_WORKFLOWS = ['obsidian-plugin-ci.yml', 'obsidian-plugin-release.yml', 'obsidian-plugin-attest-release-assets.yml'];
 const BADGE_CONDITION = 'inputs.coverage-badge && github.event_name == \'push\' && github.ref == format(\'refs/heads/{0}\', github.event.repository.default_branch)';
 const SHARED_SETUP_STEPS = ['Resolve settings', 'Setup pnpm', 'Setup Bun', 'Enable Corepack', 'Setup Node.js'];
+const PROBE_JOBS = ['probe-result'];
 const RELEASE_CODE_JOBS = ['gate', 'android', 'prepare', 'build'];
 const RELEASE_WRITE_JOBS = ['push-tag', 'release', 'publish-branch', 'pages'];
 const BASH = findBash();
@@ -180,7 +182,8 @@ describe('the reusable workflows', () => {
         expect(getJobStep(release, jobName, name), `${jobName}: ${name}`).toEqual(getStep(ci, name));
       }
     }
-    expect(getJobStep(release, 'gate', 'Gate')).toEqual(getStep(ci, 'Gate'));
+    // The release's Gate step also has an id and a `continue-on-error`, for a probe.
+    expect(getJobStep(release, 'gate', 'Gate')).toMatchObject(getStep(ci, 'Gate'));
     for (const name of ['package-manager', 'node-version', 'node-version-file', 'install-command', 'gate-command', 'runs-on']) {
       expect(release.on.workflow_call.inputs[name], name).toEqual(ci.on.workflow_call.inputs[name]);
     }
@@ -196,11 +199,11 @@ describe('the reusable workflows', () => {
   describe('the release modes', () => {
     it('should run gate and prepare only in bump mode, and push nothing on a dry run', async () => {
       const release = await readWorkflow('obsidian-plugin-release.yml');
-      expect(release.jobs['gate']?.if).toBe('inputs.bump != \'\'');
+      expect(release.jobs['gate']?.if).toBe('inputs.bump != \'\' || inputs.probe');
       expect(release.jobs['prepare']?.needs).toEqual(['gate', 'android']);
       expect(release.jobs['prepare']?.if).toBe(
         // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
-        '${{ !cancelled() && needs.gate.result == \'success\' && (needs.android.result == \'success\' || needs.android.result == \'skipped\') }}'
+        '${{ !cancelled() && !inputs.probe && needs.gate.result == \'success\' && (needs.android.result == \'success\' || needs.android.result == \'skipped\') }}'
       );
       expect(release.jobs['push-tag']?.needs).toEqual(['gate', 'prepare']);
       expect(release.jobs['push-tag']?.if).toBe(
@@ -219,12 +222,28 @@ describe('the reusable workflows', () => {
       expect(getJobStep(release, 'android', 'Build')).toEqual(getJobStep(release, 'build', 'Build'));
     });
 
+    it('should let only the tests of a probe fail, on the branch that started it', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      expect(release.on.workflow_call.inputs['probe']?.default).toBe(false);
+      // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+      expect(getJobStep(release, 'gate', 'Checkout').with?.['ref']).toBe('${{ inputs.probe && github.ref || github.event.repository.default_branch }}');
+      const tolerant = Object.values(release.jobs).flatMap((job) => job.steps).filter((step) => step['continue-on-error'] !== undefined);
+      expect(tolerant.map((step) => step.name)).toEqual(['Gate', 'Run the integration tests', 'Run the Android integration tests']);
+      for (const step of tolerant) {
+        // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+        expect(step['continue-on-error'], step.name).toBe('${{ inputs.probe }}');
+      }
+      expect(release.jobs['probe-result']?.needs).toEqual(['gate', 'android']);
+      // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+      expect(release.jobs['probe-result']?.if).toBe('${{ !cancelled() && inputs.probe }}');
+    });
+
     it('should build and release a pushed tag in tag mode, and the tag push-tag pushed in bump mode', async () => {
       const release = await readWorkflow('obsidian-plugin-release.yml');
       expect(release.jobs['build']?.needs).toBe('push-tag');
       expect(release.jobs['build']?.if).toBe(
         // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
-        '${{ !cancelled() && (needs.push-tag.result == \'success\' || (needs.push-tag.result == \'skipped\' && inputs.bump == \'\')) }}'
+        '${{ !cancelled() && (needs.push-tag.result == \'success\' || (needs.push-tag.result == \'skipped\' && inputs.bump == \'\' && !inputs.probe)) }}'
       );
       expect(release.jobs['release']?.needs).toEqual(['push-tag', 'build']);
       // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
@@ -276,7 +295,7 @@ describe('the reusable workflows', () => {
 
     it.each([
       ['obsidian-plugin-ci.yml', ['ci'], ['badge']],
-      ['obsidian-plugin-release.yml', RELEASE_CODE_JOBS, RELEASE_WRITE_JOBS]
+      ['obsidian-plugin-release.yml', [...RELEASE_CODE_JOBS, ...PROBE_JOBS], RELEASE_WRITE_JOBS]
     ])('%s should run the plugin code read-only in %j, and only %j without a checkout or an install', async (name, codeJobs, writeJobs) => {
       const workflow = await readWorkflow(name);
       expect(Object.keys(workflow.jobs).sort()).toEqual([...codeJobs, ...writeJobs].sort());
@@ -407,7 +426,7 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
   describe('Check the release inputs', () => {
     async function runInputCheck(env: Record<string, string>): Promise<StepResult> {
       const release = await readWorkflow('obsidian-plugin-release.yml');
-      return runStep(getRun(release, 'Check the release inputs'), folder, { BUMP: 'patch', DRAFT: 'false', TAG_INPUT: '', ...env });
+      return runStep(getRun(release, 'Check the release inputs'), folder, { BUMP: 'patch', DRAFT: 'false', DRY_RUN: 'false', PROBE: 'false', TAG_INPUT: '', ...env });
     }
 
     it.each(['major', 'minor', 'patch', 'premajor', 'preminor', 'prepatch', 'prerelease', '1.2.3', '1.3.0-beta.1'])('should accept the bump %s', async (bump) => {
@@ -421,6 +440,16 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       expect(result.output).toContain(`::error::The bump '${bump}' is not major`);
     });
 
+    it('should accept a probe only as a dry run of a bump', async () => {
+      const probe = await runInputCheck({ DRY_RUN: 'true', PROBE: 'true' });
+      expect(probe.status, probe.output).toBe(0);
+      for (const env of [{ PROBE: 'true' }, { BUMP: '', DRY_RUN: 'true', PROBE: 'true' }]) {
+        const result = await runInputCheck(env);
+        expect(result.status).toBe(1);
+        expect(result.output).toContain('::error::A probe releases nothing');
+      }
+    });
+
     it('should refuse a tag or a draft in bump mode', async () => {
       const withTag = await runInputCheck({ TAG_INPUT: '1.2.3' });
       expect(withTag.status).toBe(1);
@@ -428,6 +457,29 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       const asDraft = await runInputCheck({ DRAFT: 'true' });
       expect(asDraft.status).toBe(1);
       expect(asDraft.output).toContain('::error::Bump mode moves the default branch');
+    });
+  });
+
+  describe('Write the outcomes', () => {
+    it('should write the outcome of each test run of a probe to the artifact and the summary', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const summary = join(folder, 'summary.md');
+      const result = runStep(getRun(release, 'Write the outcomes'), folder, {
+        ANDROID_OUTCOME: 'skipped',
+        BASE_SHA: 'abc123',
+        GATE_OUTCOME: 'success',
+        GITHUB_STEP_SUMMARY: toPosix(summary),
+        INTEGRATION_OUTCOME: 'failure',
+        RUNNER_TEMP: toPosix(folder)
+      });
+      expect(result.status, result.output).toBe(0);
+      expect(JSON.parse(await readFile(join(folder, 'probe-result.json'), 'utf-8'))).toEqual({
+        'android-integration': 'skipped',
+        'gate': 'success',
+        'integration': 'failure',
+        'sha': 'abc123'
+      });
+      expect(await readFile(summary, 'utf-8')).toContain('| Integration | failure |');
     });
   });
 
