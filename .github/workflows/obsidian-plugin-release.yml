@@ -339,8 +339,11 @@ jobs:
       ANDROID_AVD_HOME: ${{ github.workspace }}/.avd
       # The AVD the toolkit's `integration-tests:android` project names (`avdName` in `vitest-config.ts`).
       AVD_NAME: obsidian_test
+      # A boot takes 32 to 54 seconds on a public repository's runner and 91 to 122 on a private one's, which has 2 cores.
+      BOOT_TIMEOUT_IN_SECONDS: 240
       # The install runs the `prepare` script, which installs husky -- pointless in CI.
       HUSKY: 0
+      REQUIRED_DISK_IN_GB: 28
       # `google_apis`, never `google_apis_playstore`: a Play Store image fills most of the data partition by itself and
       # blocks `adb root`. The recipe is obsidian-integration-testing's `validate-android-emulator.yml`.
       SYSTEM_IMAGE: system-images;android-36;google_apis;x86_64
@@ -420,6 +423,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The system image takes 6 GB, and the emulator exits at once unless 1.2 times the data partition (19.2 GB) is free
+      # after that. A public repository's runner has the room; a private one's has 13 GB free, so there the preinstalled
+      # toolchains that no plugin's Android tests use go first, which frees 18 GB. A self-hosted runner's are not ours.
+      - name: Free disk space for the emulator
+        if: runner.environment == 'github-hosted'
+        run: |
+          available=$(df --output=avail -BG . | tail -n 1 | tr -dc '0-9')
+          echo "$available GB free, $REQUIRED_DISK_IN_GB GB needed."
+          if [ "$available" -lt "$REQUIRED_DISK_IN_GB" ]; then
+            sudo rm -rf "${ANDROID_HOME:?}/ndk" /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/dotnet
+            df -h .
+          fi
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
@@ -453,11 +469,36 @@ jobs:
       - name: Boot the emulator
         # The flags the harness boots with, so the guest it adopts is the guest it would have booted. It is booted here
         # rather than by the harness because Obsidian has to be installed into a running guest before the tests start.
+        # An emulator that dies at start leaves `adb wait-for-device` waiting forever, so the loop watches the process too.
+        # The retry wipes the data partition, which an attempt killed during its first boot leaves half-written.
+        timeout-minutes: 10
         run: |
-          "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot-load -no-snapshot-save -dns-server 8.8.8.8 -no-window > emulator.log 2>&1 &
-          adb wait-for-device
-          # shellcheck disable=SC2016 # the guest's shell expands it, not this one
-          adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+          boot() {
+            "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -no-snapshot-load -no-snapshot-save -dns-server 8.8.8.8 -no-window "$@" >> emulator.log 2>&1 &
+            emulator_pid=$!
+            deadline=$((SECONDS + BOOT_TIMEOUT_IN_SECONDS))
+            while [ "$SECONDS" -lt "$deadline" ]; do
+              if ! kill -0 "$emulator_pid" 2> /dev/null; then
+                echo '::warning::The emulator exited before it booted.'
+                return 1
+              fi
+              if [ "$(timeout 10 adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; then
+                return 0
+              fi
+              sleep 2
+            done
+            echo "::warning::The emulator did not boot in $BOOT_TIMEOUT_IN_SECONDS seconds."
+            kill -9 "$emulator_pid" 2> /dev/null || true
+            wait "$emulator_pid" 2> /dev/null || true
+            return 1
+          }
+          if ! boot && ! boot -wipe-data; then
+            echo '::group::emulator.log'
+            cat emulator.log
+            echo '::endgroup::'
+            echo '::error::The emulator did not boot in two attempts. Its log is above.'
+            exit 1
+          fi
           adb shell settings put global hide_error_dialogs 1
           adb devices
 
@@ -503,7 +544,8 @@ jobs:
 
       - name: Capture the emulator log
         if: always()
-        run: adb logcat -d > logcat.txt || true
+        # Without a device `adb logcat` waits for one, even with `-d`.
+        run: timeout 60 adb logcat -d > logcat.txt || true
 
       - name: Upload the emulator log
         if: always()

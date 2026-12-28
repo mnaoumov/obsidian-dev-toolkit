@@ -27,6 +27,11 @@ import {
 } from 'vitest';
 import { parse } from 'yaml';
 
+interface BinCallsResult {
+  readonly calls: string[];
+  readonly result: StepResult;
+}
+
 interface PublishResult {
   readonly calls: string[];
   readonly result: StepResult;
@@ -72,6 +77,7 @@ interface WorkflowStep {
   readonly 'if'?: string;
   readonly 'name': string;
   readonly 'run'?: string;
+  readonly 'timeout-minutes'?: number;
   readonly 'uses'?: string;
   readonly 'with'?: Record<string, boolean | number | string>;
 }
@@ -136,6 +142,12 @@ function parseOutputs(text: string): Record<string, string> {
       return [line.slice(0, index), line.slice(index + 1)];
     })
   );
+}
+
+// The calls a fake command logged, one a line; none when it was never called.
+async function readCalls(logPath: string): Promise<string[]> {
+  const text = existsSync(logPath) ? await readFile(logPath, 'utf-8') : '';
+  return text ? text.trim().split('\n') : [];
 }
 
 async function readWorkflow(name: string): Promise<Workflow> {
@@ -323,7 +335,8 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
   });
 
   afterEach(async () => {
-    await rm(folder, { force: true, recursive: true });
+    // A fake emulator that has just been killed can hold its log for a moment more on Windows.
+    await rm(folder, { force: true, maxRetries: 10, recursive: true });
   });
 
   describe('Resolve settings', () => {
@@ -850,6 +863,113 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
       const result = await collect();
       expect(result.status).toBe(1);
       expect(result.output).toContain('::error::CHANGELOG.md has no section for 1.2.3');
+    });
+  });
+
+  describe('Free disk space for the emulator', () => {
+    async function freeDiskSpace(availableInGb: number): Promise<BinCallsResult> {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const log = join(folder, 'sudo.log');
+      // Functions rather than files on PATH: Git's bash puts its own `df` ahead of whatever PATH it is started with.
+      const fakes = `df() { echo Avail; echo " ${String(availableInGb)}G"; }\nsudo() { echo "$*" >> "${toPosix(log)}"; }\n`;
+      const result = runStep(fakes + getRun(release, 'Free disk space for the emulator'), folder, { ANDROID_HOME: '/sdk', REQUIRED_DISK_IN_GB: '28' });
+      return { calls: await readCalls(log), result };
+    }
+
+    it('should run only on a runner GitHub hosts, before the system image is downloaded', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      expect(getJobStep(release, 'android', 'Free disk space for the emulator').if).toBe('runner.environment == \'github-hosted\'');
+      const names = release.jobs['android']?.steps.map((step) => step.name) ?? [];
+      expect(names.indexOf('Free disk space for the emulator')).toBeLessThan(names.indexOf('Create the AVD'));
+    });
+
+    it('should remove the unused toolchains when the data partition would not fit', async () => {
+      const { calls, result } = await freeDiskSpace(13);
+      expect(result.status, result.output).toBe(0);
+      expect(calls).toEqual(['rm -rf /sdk/ndk /opt/hostedtoolcache/CodeQL /usr/local/.ghcup /usr/share/dotnet']);
+    });
+
+    it('should remove nothing when there is room', async () => {
+      const { calls, result } = await freeDiskSpace(28);
+      expect(result.status, result.output).toBe(0);
+      expect(calls).toEqual([]);
+    });
+  });
+
+  describe('Boot the emulator', () => {
+    // What the fake emulator does in each attempt: `boot` boots, `die` exits at once, `hang` runs without ever booting.
+    async function boot(attempts: ('boot' | 'die' | 'hang')[]): Promise<BinCallsResult> {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const binFolder = join(folder, 'bin');
+      const emulatorFolder = join(folder, 'emulator');
+      const log = join(folder, 'attempts.log');
+      const answered = toPosix(join(folder, 'answered'));
+      const booted = toPosix(join(folder, 'booted'));
+      await mkdir(binFolder, { recursive: true });
+      await mkdir(emulatorFolder, { recursive: true });
+      await writeFile(log, '');
+      // A booted one lives until `adb` has answered, so nothing holds the folder once the step ends.
+      const actions = {
+        boot: `touch "${booted}"; until [ -f "${answered}" ]; do sleep 0.1; done`,
+        die: 'echo "FATAL | Not enough space"; exit 1',
+        hang: 'exec sleep 60'
+      };
+      const cases = attempts.map((attempt, index) => `${String(index + 1)}) ${actions[attempt]} ;;`);
+      await writeFile(
+        join(emulatorFolder, 'emulator'),
+        `#!/usr/bin/env bash\necho "$*" >> "${toPosix(log)}"\ncase "$(grep -c . "${toPosix(log)}")" in\n${cases.join('\n')}\nesac\n`,
+        { mode: 0o755 }
+      );
+      await writeFile(
+        join(binFolder, 'adb'),
+        `#!/usr/bin/env bash\nif [ "$3" = sys.boot_completed ] && [ -f "${booted}" ]; then touch "${answered}"; printf '1\\r\\n'; fi\n`,
+        { mode: 0o755 }
+      );
+      const result = runStep(getRun(release, 'Boot the emulator'), folder, {
+        ANDROID_HOME: toPosix(folder),
+        AVD_NAME: 'obsidian_test',
+        BOOT_TIMEOUT_IN_SECONDS: '10',
+        PATH: `${binFolder}${delimiter}${process.env['PATH'] ?? ''}`
+      });
+      return { calls: await readCalls(log), result };
+    }
+
+    it('should give both attempts time within the step\'s own limit', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const ATTEMPTS = 2;
+      const SECONDS_PER_MINUTE = 60;
+      const attemptTimeoutInSeconds = Number(release.jobs['android']?.env?.['BOOT_TIMEOUT_IN_SECONDS']);
+      const stepTimeoutInMinutes = getJobStep(release, 'android', 'Boot the emulator')['timeout-minutes'] ?? 0;
+      expect(attemptTimeoutInSeconds).toBeGreaterThan(0);
+      expect(stepTimeoutInMinutes * SECONDS_PER_MINUTE).toBeGreaterThan(ATTEMPTS * attemptTimeoutInSeconds);
+    });
+
+    it('should boot once when the first attempt boots', async () => {
+      const { calls, result } = await boot(['boot']);
+      expect(result.status, result.output).toBe(0);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).not.toContain('-wipe-data');
+    });
+
+    it.each(
+      [
+        ['died', 'die', 'The emulator exited before it booted.'],
+        ['hung', 'hang', 'The emulator did not boot in 10 seconds.']
+      ] as const
+    )('should retry once with a wiped data partition when the first attempt %s', async (_name, attempt, warning) => {
+      const { calls, result } = await boot([attempt, 'boot']);
+      expect(result.status, result.output).toBe(0);
+      expect(result.output).toContain(`::warning::${warning}`);
+      expect(calls).toHaveLength(2);
+      expect(calls[1]).toContain('-wipe-data');
+    });
+
+    it('should fail with the emulator\'s log when neither attempt boots', async () => {
+      const { calls, result } = await boot(['die', 'die']);
+      expect(result.status).toBe(1);
+      expect(calls).toHaveLength(2);
+      expect(result.output).toContain('FATAL | Not enough space');
+      expect(result.output).toContain('::error::The emulator did not boot in two attempts.');
     });
   });
 
