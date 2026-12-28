@@ -367,6 +367,8 @@ The same option is `obsidianPluginVite({ reload: 'obsidian-cli' })`, `obsidianPl
 
 ### Without `OBSIDIAN_CONFIG_FOLDER`
 
+The key can live in the project's `.env` file, and the plugin's committed `.env.example` [must name it](/obsidian-dev-toolkit/guides/cli-commands/#the-envexample-check).
+
 With no `OBSIDIAN_CONFIG_FOLDER` (and no `obsidianConfigFolder` option), the adapter reads the vault list of the desktop Obsidian from its `obsidian.json`: `%APPDATA%\obsidian` on Windows, `~/Library/Application Support/obsidian` on macOS, and `$XDG_CONFIG_HOME/obsidian` (or `~/.config/obsidian`), then the Flatpak and Snap locations, on Linux.
 
 - `'obsidian-cli'` deploys into the vault the running Obsidian has open, into its `.obsidian` folder. When no vault is open, or several are, the rebuild fails, listing every vault Obsidian knows with the open ones marked, and asks for `OBSIDIAN_CONFIG_FOLDER`. It does not guess between two open vaults, since deploying a build into the wrong one is worse than asking.

@@ -41,6 +41,13 @@ import { dev } from '@mnaoumov/obsidian-dev-toolkit/bundlers/esbuild';
 
 Compiles the development version of your plugin into the `dist/dev` folder and keeps rebuilding it on every change. Set `OBSIDIAN_CONFIG_FOLDER` to the configuration folder of the vault you develop in (e.g. `path/to/my/vault/.obsidian`), either as an environment variable or in a `.env` file, or pass `obsidianConfigFolder`. Every rebuild is then copied into that vault's `plugins/<plugin-id>/` folder.
 
+The `.env` file is yours alone, so `git` must ignore it. Name the key for the next person who clones the plugin in a committed `.env.example`, which [`lint` checks](#the-envexample-check):
+
+```sh
+# The `.obsidian` folder of a vault: a development build copies the plugin there. Optional.
+# OBSIDIAN_CONFIG_FOLDER=path/to/my/vault/.obsidian
+```
+
 On the first rebuild it launches a dedicated Obsidian instance on that vault and, through it, installs the [Hot Reload] plugin from the official community store if it is not already installed, enables it if it is disabled, and enables your plugin, so [Hot Reload] refreshes your plugin on every rebuild.
 
 ## Deploy to an Android Device
@@ -186,6 +193,25 @@ The `dprint.json` template sets `"useBraces": "always"`, so `dprint` keeps the b
 The Obsidian layer of the `ESLint` configuration is `defineEslintConfigs` (`@mnaoumov/obsidian-dev-toolkit/linters/eslint-config`): the generic configuration plus `eslint-plugin-obsidianmd`'s recommended rules, the Node-builtins exemption for `src/**/desktop-*.ts`, the integration-test rules, and lint rules for `manifest.json`, `LICENSE` and the workflows in `.github/workflows/`. Its own rules are registered under `obsidian-dev-toolkit`, so a disable comment names one as `obsidian-dev-toolkit/<rule>`. `obsidian-dev-toolkit/no-raw-notice` reports a notice built with `new Notice(...)`, which hides one second after the mouse leaves it and whose time runs in a hidden window, so it can vanish unread: show it with `pluginNoticeComponent.showNotice()`, or with `showAutoHideNotice()` from `@mnaoumov/obsidian-lib/auto-hide-notice` where there is no plugin at hand. `obsidian-dev-toolkit/no-hand-made-notice-button` reports a button built by hand in a notice (`createEl('button')` or `new ButtonComponent(...)` in the content of `showNotice`, `showAutoHideNotice`, `showNoticeAfterDelay` or `new Notice`), because such buttons touch each other and a long label is cut off: pass them through the `buttons` option of `@mnaoumov/obsidian-lib`'s `PluginNoticeComponent.showNotice`, or append the row of its `createNoticeButtons`. A workflow is read as plain text and parsed as YAML by the rule itself: `obsidian-dev-toolkit/pages-deploy-own-job` reports a job that runs `actions/deploy-pages` beside `actions/upload-pages-artifact`, where the deploy can look for the `github-pages` artifact before `GitHub` lists it and fail with `No artifacts named "github-pages" were found`, and a re-run then fails on two artifacts of that name. Move the deploy step to a job of its own with `needs: <upload job>`, as `GitHub`'s starter Pages workflow does. `obsidian-dev-toolkit/no-dispatch-input-on-other-triggers` reports a job that calls a reusable workflow and passes a value built from `inputs` (or `github.event.inputs`) to one of its `boolean` or `number` inputs, when the workflow also has a trigger other than `workflow_dispatch` and `workflow_call`: on that trigger (a tag push, a published release) `inputs` is empty, so the input gets an empty string and `GitHub` refuses the run before it starts (`Unexpected value ''`), and a guarded value (`inputs.dry-run == true`, `|| false`) starts but runs with a value nobody chose. Run such a workflow from `workflow_dispatch` only, and give the other trigger a workflow of its own. A `string` input is left alone, since it accepts the empty string. The input types of this package's reusable workflows are known to the rule, a local `./.github/workflows/<name>.yml` is read from disk, and a call to any other workflow is not checked. `obsidian-dev-toolkit/docs-build-in-ci` reports a step that runs `docs:build` when no workflow builds the documentation site on a branch push or a pull request, because the site is then first built after a release. Add a `ci.yml` that calls [`obsidian-plugin-ci.yml`](/obsidian-dev-toolkit/guides/ci-and-release/#ci), which builds the site after the gate unless it is called with `docs-site: false`, or run `docs:build` in a step of your own CI. `obsidian-dev-toolkit/release-runs-integration-tests` reports a job that cuts a release on CI (it calls [`obsidian-plugin-release.yml`](/obsidian-dev-toolkit/guides/ci-and-release/#release-on-ci) with `bump`) and leaves out the command of an integration suite `src/` has, because the workflow runs no integration suite by default and the release is then green with nothing tested in a real Obsidian. A `*.desktop.integration.test.ts` suite needs `integration-command`, a `*.android.integration.test.ts` one needs `android-integration-command`, and a `*.cross-platform.integration.test.ts` one needs both. To leave a command out on purpose, state why in a comment of the workflow: `# No android-integration-command: <reason>`. The `markdownlint` layer is `obsidianMarkdownlintCli2Config` (`@mnaoumov/obsidian-dev-toolkit/linters/markdownlint-cli2-config`).
 
 `eslint-plugin-obsidianmd` builds the core half of its recommended rules from the `ESLint` it resolves from its own folder. When `npm` nests an older `ESLint` major under it than the one the project runs, the core rules only the newer major recommends (such as `preserve-caught-error`) are silently left out of every lint. So `defineEslintConfigs` compares the two majors when it loads and warns on a mismatch. The fix it names is an `overrides` entry in `package.json`, `"eslint": "$eslint"`, followed by `npm install`; `npm dedupe` cannot move it.
+
+### The .env.example check
+
+After `ESLint` passes, `lint` checks how the project handles its `.env` file, with `@mnaoumov/typescript-dev-toolkit` 17.0.0 or later: `.gitignore` must cover `.env`, and a committed `.env.example` must name every key the project's code reads, each under a comment. In a plugin (a project with a `manifest.json` and a `src/main.ts`), it must also name `OBSIDIAN_CONFIG_FOLDER`, which the [development build](#build-development-version) reads although no code of the plugin does. A commented-out line counts.
+
+If another tool of yours reads a key the check cannot see, or your repository holds code that is not yours, say so through `envExample`. It adds to the plugin's own settings and does not replace them:
+
+```typescript
+import { lint } from '@mnaoumov/obsidian-dev-toolkit/linters/eslint';
+
+await lint({
+  envExample: {
+    additionalKeys: { MY_KEY: 'read by my deploy script' },
+    ignoredPaths: ['vendor/**']
+  }
+});
+```
+
+Code inside an `.obsidian` folder is ignored already. `ENV_EXAMPLE=0` switches the whole check off.
 
 ### Lint CSS for Theme Tokens Only
 

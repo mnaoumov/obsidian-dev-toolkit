@@ -65,6 +65,7 @@ Run every command from the plugin root. The plugin name the rules know comes fro
 | `typescript-dev-toolkit/readonly-interface-members` | Mark the property `readonly`; genuinely mutable state keeps a disable on that property with the reason. |
 | `typescript-dev-toolkit/no-keyword-identifiers` | Rename a binding such as `module` or `event` to `$module` / `$event`. |
 | `obsidian-dev-toolkit/workaround-canary` | A workaround marker needs an integration test titled `workaround canary <id>: ...`; see the test skill. |
+| `.env.example` does not name `OBSIDIAN_CONFIG_FOLDER`, or `.gitignore` does not cover `.env` | `lint` checks this after `ESLint`. Commit a `.env.example` with a comment line above `# OBSIDIAN_CONFIG_FOLDER=path/to/my/vault/.obsidian` (a commented-out key counts), and add `.env` to `.gitignore`. See [The .env.example check](https://mnaoumov.dev/obsidian-dev-toolkit/guides/cli-commands/#the-envexample-check). |
 | A manifest rule (`manifest-id`, `manifest-description`, `obsidianmd/validate-manifest`) | Edit `manifest.json`; the release skill covers the community directory's manifest rules. `manifest-description` also refuses the vague phrases `a lot of things`, `allows to`, `various`, `useful` and `experience.`: say what the plugin does. |
 
 A genuine exception disables one rule on one line with its reason, never a whole file. Do not disable `obsidianmd/*` rules: the directory's runner turns an inline disable of them into an error.
