@@ -86,6 +86,7 @@ export const TOOLKIT_WORKFLOW_INPUT_TYPES: Readonly<Record<string, Readonly<Reco
     'node-version-file': 'string',
     'package-manager': 'string',
     'pages-workflow': 'string',
+    'probe': 'boolean',
     'runs-on': 'string',
     'tag': 'string'
   }
