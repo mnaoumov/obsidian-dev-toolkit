@@ -9,9 +9,10 @@
  * selector written for an older release may still carry it. What is flagged is the name used as an ADDRESS, and the
  * renamed wire names a reader would copy.
  *
- * Scanned: `README.md`, `AGENTS.md`, the guides under `docs/src/content/docs` (not the generated API reference,
- * which is rendered from the TSDoc this also scans), every non-test `.ts` file under `src/`, `scripts/`,
- * `demo-vault-helper/` and `integration-test-plugin/`, and every file under `templates/`, which a consumer copies.
+ * Scanned: `README.md`, `AGENTS.md` and its topic files under `docs/agents`, the guides under
+ * `docs/src/content/docs` (not the generated API reference, which is rendered from the TSDoc this also scans), every
+ * non-test `.ts` file under `src/`, `scripts/`, `demo-vault-helper/` and `integration-test-plugin/`, and every file
+ * under `templates/`, which a consumer copies.
  * `CHANGELOG.md` is history and is not scanned. A line that names an old address on purpose, such as a migration
  * note, carries `outdated-reference-ok` on that line.
  */
@@ -109,6 +110,7 @@ export async function findOutdatedReferences(rootDirectory: string): Promise<Out
   const files = [
     join(rootDirectory, 'README.md'),
     join(rootDirectory, 'AGENTS.md'),
+    ...(await listFiles(join(rootDirectory, 'docs', 'agents'), (name) => name.endsWith('.md'), [])),
     ...(await listFiles(join(rootDirectory, 'docs', 'src', 'content', 'docs'), (name) => /\.mdx?$/u.test(name), ['api'])),
     ...(await listFiles(join(rootDirectory, 'src'), isScannedSource, [])),
     ...(await listFiles(join(rootDirectory, 'scripts'), isScannedSource, [])),
