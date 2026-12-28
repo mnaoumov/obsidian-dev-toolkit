@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 19.4.0
+
+This release has 8 new features and 1 fix. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **lint:** ask a plugin's `.env.example` for `OBSIDIAN_CONFIG_FOLDER`
+- **deps:** accept `typescript-dev-toolkit` 17 and 18
+- **ci:** add a probe to the release workflow that is green when its tests fail
+- **lint:** report a notice built with `new Notice()`
+- **lint:** report a notice button built by hand
+- **eslint-config:** require a CI release to run the integration suites
+- **eslint-config:** require the documentation site to build in CI
+- **vitest-config:** seed the `data.json` of the plugin under test with `withPluginData`
+
+### Fixed
+
+- **ci:** give the release emulator a phone-sized screen
+
 ## 19.3.0
 
 This release has 2 new features. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
