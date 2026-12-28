@@ -782,7 +782,7 @@ async function clickButton(params: ClickButtonParams): Promise<DemoVaultButtonRe
         return buttons().find((candidate) => candidate.textContent === caption) ?? null;
       }
 
-      // Reading view mounts lazily and unmounts sections far off-screen, so NO single scroll position
+      // Reading view mounts on demand and unmounts sections far off-screen, so NO single scroll position
       // holds a whole note's buttons. Advance a viewport at a time and wrap back to the top, remounting
       // every section in turn until the one being looked for appears. Pinning to the BOTTOM instead —
       // what this did until 94.4.1 — only ever mounts the note's tail, so a button anywhere but at the
@@ -916,7 +916,7 @@ async function clickButton(params: ClickButtonParams): Promise<DemoVaultButtonRe
  * Opens a note in reading view and lists the captions of the buttons that mounted, deduplicated and in
  * document order.
  *
- * Two quirks of reading view shape this. It renders lazily and unmounts sections far off-screen, so no
+ * Two quirks of reading view shape this. It renders on demand and unmounts sections far off-screen, so no
  * single scroll position holds a whole note's buttons — the preview is walked top to bottom and back
  * while waiting, and the captions seen along the way are ACCUMULATED rather than read once at the end.
  * And while it settles it can hold SEVERAL elements per fence — the same button was observed rendered
