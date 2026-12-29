@@ -17,6 +17,7 @@ describe('obsidianDevToolkitPlugin', () => {
 
   it('should carry the Obsidian rules alone', () => {
     expect(Object.keys(obsidianDevToolkitPlugin.rules ?? {}).sort()).toEqual([
+      'code-block-language-prefix',
       'command-name-as-code-in-ui',
       'community-commands-from-plugin-base',
       'core-command-replacement-default-off',

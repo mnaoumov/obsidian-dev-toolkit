@@ -206,6 +206,22 @@ export function getPluginKey(pluginRoot: string): null | string {
   return pluginKey;
 }
 
+/**
+ * Reads the name of a plugin from its `manifest.json`.
+ *
+ * @param pluginRoot - The plugin root.
+ * @returns The name, or `null` when the manifest is missing, does not parse or names no plugin.
+ */
+export function readPluginName(pluginRoot: string): null | string {
+  try {
+    const manifest = JSON.parse(readFileSync(join(pluginRoot, 'manifest.json'), 'utf-8')) as null | Partial<Record<string, unknown>>;
+    const name = manifest?.['name'];
+    return typeof name === 'string' ? name : null;
+  } catch {
+    return null;
+  }
+}
+
 function getLiteralKey(node: TSESTree.Node): null | string {
   return node.type === AST_NODE_TYPES.Literal && typeof node.value === 'string' ? node.value : null;
 }
@@ -240,16 +256,6 @@ function loadNoteSettingsKeyModule(pluginRoot: string): NoteSettingsKeyModule | 
       return null;
     }
     throw error;
-  }
-}
-
-function readPluginName(pluginRoot: string): null | string {
-  try {
-    const manifest = JSON.parse(readFileSync(join(pluginRoot, 'manifest.json'), 'utf-8')) as null | Partial<Record<string, unknown>>;
-    const name = manifest?.['name'];
-    return typeof name === 'string' ? name : null;
-  } catch {
-    return null;
   }
 }
 

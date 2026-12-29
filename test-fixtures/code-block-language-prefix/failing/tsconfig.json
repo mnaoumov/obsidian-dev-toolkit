@@ -1,0 +1,8 @@
+{
+  "extends": "../../typed-rule-tester/tsconfig.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "files": ["src/main.ts"]
+}

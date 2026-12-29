@@ -761,6 +761,22 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
     },
     {
       /*
+       * A code block language is global to the vault and Obsidian allows one processor for each, so the language a
+       * plugin registers starts with its name in kebab-case. The rule takes the name from the plugin's `manifest.json`
+       * and does nothing outside a plugin; an old name kept as an alias goes in its `allowedLanguages` option. Tests
+       * are exempt: they register languages of any shape.
+       */
+      files: context.sourceFiles,
+      ignores: context.testFiles,
+      plugins: {
+        'obsidian-dev-toolkit': obsidianDevToolkitPlugin
+      },
+      rules: {
+        'obsidian-dev-toolkit/code-block-language-prefix': 'error'
+      }
+    },
+    {
+      /*
        * A path-list setting (`*Paths`, `*Folders`, `*Globs`, `*PathPatterns`) is matched through `PathSettings` from
        * `@mnaoumov/obsidian-lib/path-settings`, never by a hand-rolled substring, prefix, folder-helper or `RegExp` test
        * of each entry, so every plugin takes plain paths, globs and regular expressions in one syntax. Tests are
