@@ -20,11 +20,11 @@ RuleTester.afterAll = afterAll;
 RuleTester.describe = describe;
 RuleTester.it = it;
 
-const TEST_FIXTURES_FOLDER = join(import.meta.dirname, '..', '..', '..', 'test-fixtures');
-const FIXTURES_FOLDER = join(TEST_FIXTURES_FOLDER, 'code-block-language-prefix');
+const FIXTURES_FOLDER = join(import.meta.dirname, '..', '..', '..', 'test-fixtures', 'code-block-language-prefix');
 const FAILING_FILE = join(FIXTURES_FOLDER, 'failing', 'src', 'code-button.ts');
 const PASSING_FILE = join(FIXTURES_FOLDER, 'passing', 'src', 'code-button.ts');
-const NO_NAME_FILE = join(TEST_FIXTURES_FOLDER, 'note-settings-under-plugin-key', 'no-name', 'code-button.ts');
+const NO_NAME_FILE = join(FIXTURES_FOLDER, 'no-name', 'src', 'main.ts');
+const NO_PLUGIN_FILE = join(FIXTURES_FOLDER, 'code-button.ts');
 const PREFIX = 'codescript-toolkit';
 
 interface ExpectedError {
@@ -124,6 +124,11 @@ ruleTester.run('code-block-language-prefix', toRuleTesterModule(codeBlockLanguag
     {
       code: 'this.registerMarkdownCodeBlockProcessor(\'other\', handler);',
       filename: NO_NAME_FILE,
+      name: 'a plugin whose manifest has no name'
+    },
+    {
+      code: 'this.registerMarkdownCodeBlockProcessor(\'other\', handler);',
+      filename: NO_PLUGIN_FILE,
       name: 'a file in no plugin'
     }
   ]
