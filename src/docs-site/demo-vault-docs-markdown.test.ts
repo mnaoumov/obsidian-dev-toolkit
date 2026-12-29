@@ -92,6 +92,15 @@ describe('convertDemoVaultNote', () => {
     expect(page.markdown).toContain('```ts title="Button: Run it"\nnoop();\n```');
   });
 
+  it('should treat a codescript-toolkit-button block as a code button', () => {
+    const page = convertDemoVaultNote({ sidebarOrder: null, source: '# Try\n\n```codescript-toolkit-button\n---\ncaption: Run it\n---\nnoop();\n```\n' }, makeContext());
+    expect(page.tryMe).toBe(true);
+    expect(page.markdown).toContain('```ts title="Button: Run it"\nnoop();\n```');
+    expect(findVaultOnlyText('```codescript-toolkit-button\nnoop();\n```')).toEqual([
+      { kind: 'code-button', lineNumber: 1, text: '```codescript-toolkit-button' }
+    ]);
+  });
+
   it('should show the try-me aside without a link when there is no open-vault page', () => {
     const page = convertDemoVaultNote({ sidebarOrder: null, source: '```code-button\nnoop();\n```\n' }, makeContext({ openVaultRoute: null }));
     expect(page.markdown).toContain('its buttons run only there: open the demo vault and');

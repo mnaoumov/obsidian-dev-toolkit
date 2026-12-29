@@ -1,11 +1,11 @@
 ---
 name: demo-vault
-description: Create, author, check and ship the demo vault of an Obsidian plugin that uses @mnaoumov/obsidian-dev-toolkit (`demo-vault/`, `00 Start.md`, `code-button`s run by `CodeScript Toolkit`, `startup.ts` and `demoSetup.ts`, `registerDemoVaultCoverageSuite`, `registerDemoVaultButtonSuite`, the `<plugin-id>-demo-vault.zip` release asset, the `Open demo vault` command). Use it to add a demo vault, write or fix its notes, fix a failing coverage or button suite ("no-wikilinks", "Try it" without a button, unreachable note, `fix-require-modules` not installed, `notRendered`), or check what the release archives. Not for the plugin's own build (build), its other tests (test), lint findings outside the demo vault (lint) or the version bump and tag (release).
+description: Create, author, check and ship the demo vault of an Obsidian plugin that uses @mnaoumov/obsidian-dev-toolkit (`demo-vault/`, `00 Start.md`, code buttons run by `CodeScript Toolkit`, `startup.ts` and `demoSetup.ts`, `registerDemoVaultCoverageSuite`, `registerDemoVaultButtonSuite`, the `<plugin-id>-demo-vault.zip` release asset, the `Open demo vault` command). Use it to add a demo vault, write or fix its notes, fix a failing coverage or button suite ("no-wikilinks", "Try it" without a button, unreachable note, `fix-require-modules` not installed, `notRendered`), or check what the release archives. Not for the plugin's own build (build), its other tests (test), lint findings outside the demo vault (lint) or the version bump and tag (release).
 ---
 
 # The demo vault of an Obsidian plugin built with `@mnaoumov/obsidian-dev-toolkit`
 
-A demo vault is a curated vault at `demo-vault/` in the plugin repository. It is the plugin's documentation, read in Obsidian and on `GitHub` by someone who has not installed the plugin, and a playground whose `code-button`s set up each demo. Full guide: [Demo Vault](https://mnaoumov.dev/obsidian-dev-toolkit/guides/demo-vault/).
+A demo vault is a curated vault at `demo-vault/` in the plugin repository. It is the plugin's documentation, read in Obsidian and on `GitHub` by someone who has not installed the plugin, and a playground whose code buttons set up each demo. Full guide: [Demo Vault](https://mnaoumov.dev/obsidian-dev-toolkit/guides/demo-vault/).
 
 ## What the vault commits
 
@@ -23,7 +23,7 @@ It commits NO plugin `data.json`, no `Invocables/` placeholder, no `demo-vault-h
 2. Links between notes are `[Text](<./NN Name.md>)`, never `[[wikilinks]]`. A note whose subject IS a wikilink says so: `<!-- obsidian-dev-toolkit-disable-next-line demo-vault-validation/no-wikilinks -- <reason> -->`, or the `obsidian-dev-toolkit:` property `demo-vault-validation: { allow-wikilinks: <reason> }`.
 3. No `[Docs](...)` line: the note is the documentation.
 4. `00 Start.md` is a getting-started narrative with an index; every other note is reachable from it.
-5. Every `Try it` section has a `code-button` that performs its setup. One that cannot be scripted carries `<!-- obsidian-dev-toolkit-disable-next-line demo-vault-validation/try-it-code-button -- <reason> -->` on its heading.
+5. Every `Try it` section has a code button that performs its setup. One that cannot be scripted carries `<!-- obsidian-dev-toolkit-disable-next-line demo-vault-validation/try-it-code-button -- <reason> -->` on its heading.
 
 The first example also says, in prose, that the rectangle is a button, that clicking runs the code, and that `</>` shows the source. No check can see that.
 
@@ -33,7 +33,7 @@ The first example also says, in prose, that the rectangle is a button, that clic
 - `src/demo-vault-buttons.demo-vault.integration.test.ts` calls `registerDemoVaultButtonSuite()` from `@mnaoumov/obsidian-dev-toolkit/demo-vault-buttons`: it clicks every button in a real Obsidian. It needs a global setup built on `buildDemoVaultPopulate` and an `integration-tests:demo-vault` project, listed in `scripts/test-integration.ts`. Run it alone with `npx vitest run --project integration-tests:demo-vault`.
 - `npm run release` archives the vault into `dist/build/<plugin-id>-demo-vault.zip`, with the built plugin and `demo-vault-helper` injected, and attaches it to the release. `--no-demo-vault` skips it.
 - `npx archive-demo-vault` builds the same archive without a release, after `npm run build`.
-- `buildPluginDocsSite` from `@mnaoumov/obsidian-dev-toolkit/docs-site/plugin-docs-site` builds the vault into the plugin's `Starlight` documentation site: `00 Start.md` is the index, root notes are the guides, and a note with a `code-button` or a `Try it` section gets a try-me aside. Every `Try it` section and every button calling `demoSetup.ts` is left out of the site; mark other vault-only text with `%% docs-site: vault-only %%` and `%% docs-site: end %%` lines, and give the site its own wording in a `%% docs-site: site-only` comment block closed by `%%`. `obsidian-dev-toolkit: docs-site: publish: false` in a note's properties leaves it out of the site.
+- `buildPluginDocsSite` from `@mnaoumov/obsidian-dev-toolkit/docs-site/plugin-docs-site` builds the vault into the plugin's `Starlight` documentation site: `00 Start.md` is the index, root notes are the guides, and a note with a code button or a `Try it` section gets a try-me aside. Every `Try it` section and every button calling `demoSetup.ts` is left out of the site; mark other vault-only text with `%% docs-site: vault-only %%` and `%% docs-site: end %%` lines, and give the site its own wording in a `%% docs-site: site-only` comment block closed by `%%`. `obsidian-dev-toolkit: docs-site: publish: false` in a note's properties leaves it out of the site.
 
 ## Traps
 

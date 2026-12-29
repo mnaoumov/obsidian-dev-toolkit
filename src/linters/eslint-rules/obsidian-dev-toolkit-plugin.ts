@@ -5,6 +5,7 @@
  */
 import type { ESLint } from 'eslint';
 
+import { codeBlockLanguagePrefix } from './code-block-language-prefix.ts';
 import { commandNameAsCodeInUi } from './command-name-as-code-in-ui.ts';
 import { communityCommandsFromPluginBase } from './community-commands-from-plugin-base.ts';
 import { coreCommandReplacementDefaultOff } from './core-command-replacement-default-off.ts';
@@ -56,6 +57,7 @@ export const OBSIDIAN_DEV_TOOLKIT_ESLINT_PLUGIN_NAME = 'obsidian-dev-toolkit';
  */
 export const obsidianDevToolkitPlugin: ESLint.Plugin = {
   rules: {
+    'code-block-language-prefix': codeBlockLanguagePrefix,
     'command-name-as-code-in-ui': commandNameAsCodeInUi,
     'community-commands-from-plugin-base': communityCommandsFromPluginBase,
     'core-command-replacement-default-off': coreCommandReplacementDefaultOff,

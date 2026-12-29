@@ -1,0 +1,9 @@
+{
+  "id": "fix-require-modules",
+  "name": "CodeScript Toolkit",
+  "version": "1.0.0",
+  "minAppVersion": "1.12.7",
+  "description": "Runs scripts from notes.",
+  "author": "mnaoumov",
+  "isDesktopOnly": false
+}

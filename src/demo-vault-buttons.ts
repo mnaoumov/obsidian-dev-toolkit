@@ -1,7 +1,7 @@
 /**
  * @file
  *
- * A vitest suite that opens every note of a plugin's in-repo `demo-vault/`, clicks each `code-button`
+ * A vitest suite that opens every note of a plugin's in-repo `demo-vault/`, clicks each code button
  * in it against a real Obsidian, and fails on any button that errors or never reports a result.
  *
  * A demo vault's buttons are the one part of it no other gate can check. `lint:md` reads the markdown,
@@ -10,7 +10,7 @@
  * is wrong, or that calls an API that has since changed shape, fails at click time and nowhere else.
  *
  * The companion half — seeding the temp vault with the demo-vault tree, its `.obsidian` config, and the
- * `CodeScript Toolkit` binary that turns ```` ```code-button ```` fences into buttons — is
+ * `CodeScript Toolkit` binary that turns ```` ```codescript-toolkit-button ```` fences into buttons — is
  * `buildDemoVaultPopulate` in `obsidian-integration-testing`; hand its result to the project's
  * `globalSetup` and name `CodeScript Toolkit` in `enableCommunityPlugins`.
  */
@@ -33,6 +33,8 @@ import {
   expect,
   it
 } from 'vitest';
+
+import { isCodeButtonInfo } from './code-button-languages.ts';
 
 /**
  * `CodeScript Toolkit`'s manifest id. It is still the plugin's original `fix-require-modules` id, which
@@ -276,7 +278,6 @@ const DEFAULT_EXCLUDED_NOTES = ['README.md'];
 
 // A fence line: its marker run (three or more backticks or tildes) and whatever follows it.
 const FENCE_REG_EXP = /^(?<indent>\s*)(?<marker>`{3,}|~{3,})(?<info>.*)$/;
-const CODE_BUTTON_FENCE_INFO = 'code-button';
 const FRONT_MATTER_DELIMITER = '---';
 const RAW_MODE_CONFIG_REG_EXP = /^isRaw:\s*true\s*$/m;
 const CAPTION_CONFIG_REG_EXP = /^caption:(?<value>.*)$/m;
@@ -286,7 +287,7 @@ const DOUBLE_QUOTED_SCALAR_REG_EXP = /^"(?<content>.*)"$/;
 // `CodeScript Toolkit`'s own default, which a fence naming no caption renders.
 const DEFAULT_CODE_BUTTON_CAPTION = '(no caption)';
 
-// The rendered-button selector is `:scope .block-language-code-button button.mod-cta`. It is written
+// The rendered-button selector names the class of each language in `CODE_BUTTON_LANGUAGES`. It is written
 // out at each use site rather than held in a constant here: every closure below is serialized with
 // `toString()` and evaluated inside Obsidian, where nothing from this module's scope exists.
 
@@ -329,13 +330,13 @@ export function assertClickBudgetsFitTransportCap(timeouts: ClickButtonTimeouts)
 /**
  * Counts the buttons a note's source will actually render.
  *
- * Three kinds of ` ```code-button ` fence render no clickable button, and a vault that DOCUMENTS code
+ * Three kinds of code button fence (`CODE_BUTTON_LANGUAGES`) render no clickable button, and a vault that DOCUMENTS code
  * buttons is full of the first two:
  *
- * - A fence nested inside a longer or different fence (a ```` ````markdown ```` or `~~~` block) is a
+ * - A fence nested inside a longer or different fence (a four-backtick `markdown` or `~~~` block) is a
  *   markdown SAMPLE shown to the reader; the renderer never sees it as a block.
  * - An `isRaw: true` fence renders its output directly and no button element at all.
- * - A fence whose info string carries anything after `code-button` uses the legacy argument syntax, which
+ * - A fence whose info string carries anything after the language uses the legacy argument syntax, which
  *   renders an error banner asking to update the config rather than the button.
  *
  * Counting any of them makes the suite's shortfall assertion unsatisfiable — it demands more buttons
@@ -431,7 +432,7 @@ export function listRenderedButtonCaptions(source: string): string[] {
     if (openMarker === '') {
       if (match) {
         openMarker = marker;
-        isCodeButtonFence = info === CODE_BUTTON_FENCE_INFO;
+        isCodeButtonFence = isCodeButtonInfo(info);
         fenceBody = [];
         fenceIndentLength = indent.length;
       }
@@ -439,7 +440,7 @@ export function listRenderedButtonCaptions(source: string): string[] {
     }
 
     // Anything else while a fence is open is its content — which is exactly how a ````markdown sample
-    // holds a ```code-button.
+    // holds a sample button.
     if (marker.startsWith(openMarker.charAt(0)) && marker.length >= openMarker.length && info === '') {
       closeFence();
       continue;
@@ -499,7 +500,7 @@ function formatMountState(mountState: DemoVaultButtonMountState): string {
 }
 
 /**
- * Whether a `code-button` fence's own YAML config asks for raw mode.
+ * Whether a code button fence's own YAML config asks for raw mode.
  *
  * Read from the leading `---` block rather than from the whole body, so an `isRaw: true` written inside
  * a button's CODE — a button that demonstrates the key — is not mistaken for the button's own config.
@@ -513,7 +514,7 @@ function isRawFence(fenceBody: readonly string[]): boolean {
 }
 
 /**
- * Reads the caption a `code-button` fence's own config block gives its button.
+ * Reads the caption a code button fence's own config block gives its button.
  *
  * A deliberately small reading of YAML — a plain, single-quoted or double-quoted scalar on the `caption:`
  * line — since the value only ever names a button. A value it cannot read exactly, such as a block
@@ -547,7 +548,7 @@ function readCaption(fenceBody: readonly string[]): string {
 }
 
 /**
- * Reads a `code-button` fence's leading `---` config block.
+ * Reads a code button fence's leading `---` config block.
  *
  * Only the leading block counts, so a `---` block written inside a button's CODE is not mistaken for the
  * button's own config.
@@ -572,7 +573,7 @@ function readConfigBlock(fenceBody: readonly string[]): null | string {
 const NON_WALKTHROUGH_FOLDERS = new Set(['Materials']);
 
 /**
- * Lists the demo vault's notes that declare at least one `code-button`, walking group folders too.
+ * Lists the demo vault's notes that declare at least one code button, walking group folders too.
  *
  * A vault big enough to need grouping puts its walkthroughs in numbered folders — and a root-only walk
  * finds NONE of them, which is worse than it sounds: a vault whose notes are all grouped reports zero
@@ -623,7 +624,7 @@ export function listNotesWithButtons(
 
 /* v8 ignore start -- Every assertion below runs against a real Obsidian over CDP, driven by closures this process serializes and another executes. The testable parts are listNotesWithButtons and formatFailures, which have their own unit tests. */
 /**
- * Registers a vitest suite that clicks every `code-button` in the repo's demo vault.
+ * Registers a vitest suite that clicks every code button in the repo's demo vault.
  *
  * One `it` per note, and one `evalInObsidian` per button: a single closure runs as one CDP
  * `Runtime.evaluate`, which the harness caps at 30 s, so a note with a dozen buttons would otherwise
@@ -654,7 +655,7 @@ export function registerDemoVaultButtonSuite(options: RegisterDemoVaultButtonSui
   describe('demo-vault buttons', () => {
     beforeAll(async () => {
       const isCodeScriptToolkitLoaded = await checkCodeScriptToolkitLoaded(settleTimeoutInMilliseconds);
-      // Without it every `code-button` fence stays a plain code block, so every note below would report
+      // Without it every code button fence stays a plain code block, so every note below would report
       // zero buttons and pass vacuously. Fail here instead, once, with the reason.
       expect(isCodeScriptToolkitLoaded, 'CodeScript Toolkit did not load, so no button could render').toBe(true);
     });
@@ -775,7 +776,7 @@ async function clickButton(params: ClickButtonParams): Promise<DemoVaultButtonRe
         return view()?.containerEl.querySelector<HTMLElement>(':scope .markdown-preview-view') ?? null;
       }
       function buttons(): HTMLButtonElement[] {
-        return [...(view()?.containerEl.querySelectorAll<HTMLButtonElement>(':scope .block-language-code-button button.mod-cta') ?? [])];
+        return [...(view()?.containerEl.querySelectorAll<HTMLButtonElement>(':scope :is(.block-language-codescript-toolkit-button, .block-language-code-button) button.mod-cta') ?? [])];
       }
 
       function findButton(): HTMLButtonElement | null {
@@ -866,7 +867,7 @@ async function clickButton(params: ClickButtonParams): Promise<DemoVaultButtonRe
         return notRendered();
       }
 
-      const block = button.closest<HTMLElement>('.block-language-code-button') ?? button.parentElement;
+      const block = button.closest<HTMLElement>('.block-language-codescript-toolkit-button, .block-language-code-button') ?? button.parentElement;
       button.scrollIntoView();
       button.click();
 
@@ -940,7 +941,7 @@ async function openNoteAndListButtonCaptions(note: DemoVaultNote, settleTimeoutI
       // single reading holds only the sections currently mounted.
       const seenCaptions = new Set<string>();
       function captions(): string[] {
-        for (const button of view()?.containerEl.querySelectorAll<HTMLButtonElement>(':scope .block-language-code-button button.mod-cta') ?? []) {
+        for (const button of view()?.containerEl.querySelectorAll<HTMLButtonElement>(':scope :is(.block-language-codescript-toolkit-button, .block-language-code-button) button.mod-cta') ?? []) {
           if (button.textContent !== '') {
             seenCaptions.add(button.textContent);
           }

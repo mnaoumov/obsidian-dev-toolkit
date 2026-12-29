@@ -265,6 +265,12 @@ describe('countRenderedButtons', () => {
     expect(countRenderedButtons([button('Alpha'), 'Prose.', button('Bravo')].join('\n\n'))).toBe(2);
   });
 
+  it('counts a codescript-toolkit-button fence beside the old name, and no other CodeScript Toolkit block', () => {
+    const source = [button('Alpha'), '```codescript-toolkit-button\nnoop();\n```', '```codescript-toolkit-script\nnoop();\n```'].join('\n\n');
+
+    expect(listRenderedButtonCaptions(source)).toEqual(['Alpha', '(no caption)']);
+  });
+
   it('counts nothing in a note without fences', () => {
     expect(countRenderedButtons('# Title\n\nJust prose.\n')).toBe(0);
   });

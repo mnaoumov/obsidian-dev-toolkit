@@ -726,7 +726,7 @@ setUp();
 
 ### Try it on mobile
 
-\`\`\`code-button
+\`\`\`codescript-toolkit-button
 setUpMobile();
 \`\`\`
 

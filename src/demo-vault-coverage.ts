@@ -61,7 +61,7 @@
  * silently does nothing is worse than no exemption at all.
  *
  * They also check that every `Try it` section — a heading of any level starting `Try it`, up to the next
- * heading of the same or a higher level — holds a `code-button` that performs its setup, because a reader
+ * heading of the same or a higher level — holds a code button that performs its setup, because a reader
  * asked to configure things by hand is a reader the demo lost. A section whose steps really cannot be
  * scripted says so with the same directive, naming the `demo-vault-validation/try-it-code-button` rule on
  * the heading, and with the same checks on the directive itself:
@@ -127,7 +127,7 @@ export interface DemoVaultAuthoringSpec {
   readonly startNote?: string;
 
   /**
-   * How a `Try it` section with no `code-button` and no directive explaining why is reported: `'warn'`
+   * How a `Try it` section with no code button and no directive explaining why is reported: `'warn'`
    * prints the sections and passes, `'error'` fails the suite. Defaults to `'error'`.
    */
   readonly tryItCodeButtons?: DemoVaultCheckSeverity;
@@ -763,7 +763,7 @@ export class DemoVaultCoverageChecker {
   }
 
   /**
-   * Finds `Try it` sections with no `code-button` in them. A `Try it` section is a heading of any level
+   * Finds `Try it` sections with no code button in them. A `Try it` section is a heading of any level
    * starting `Try it`, up to the next heading of the same or a higher level; the setup it asks for is
    * what a button is for, so a section that leaves the reader to do it by hand is the shape this check
    * rejects. A section whose heading a `demo-vault-validation/try-it-code-button` directive covers has
@@ -1052,7 +1052,7 @@ const ABSOLUTE_URL_REG_EXP = /^[a-z][\w+.-]*:/i;
 const ARROW_REG_EXP = /^\s*=>/;
 const FUNCTION_TYPE_PARAMETERS_REG_EXP = /^<[^>]*>\s*/;
 const ANGLE_BRACKETS_REG_EXP = /^<|>$/g;
-const CODE_BUTTON_FENCE_REG_EXP = /^\s*(?:```|~~~)\s*code-button\b/;
+const CODE_BUTTON_FENCE_REG_EXP = /^\s*(?:```|~~~)\s*(?:codescript-toolkit|code)-button(?![\w-])/;
 const CODE_FENCE_REG_EXP = /^\s*(?:```|~~~)/;
 // A fence line split into its marker (a run of three or more backticks or tildes) and what follows it.
 const CODE_FENCE_PARTS_REG_EXP = /^\s*(?<marker>`{3,}|~{3,})(?<rest>.*)$/;
@@ -1238,7 +1238,7 @@ function extractPropertyNames(interfaceBody: string): string[] {
     .map((match) => getMandatoryNamedGroup(match, 'name'));
 }
 
-// The heading lines of the `Try it` sections that hold no `code-button`. A section runs to the next heading
+// The heading lines of the `Try it` sections that hold no code button. A section runs to the next heading
 // of the same or a higher level, so a `### Step 1` inside a `## Try it` stays part of it. Headings and
 // fences inside a fenced block are sample text, so only a fence that OPENS a block can be the button.
 function findTryItLineIndexesWithoutCodeButton(content: string): number[] {
@@ -1287,7 +1287,7 @@ function formatLineNumber(lineIndex: number): string {
 
 function formatTryItWarning(sections: string[]): string {
   return [
-    `demo-vault coverage: ${String(sections.length)} Try it section(s) have no code-button to perform their setup.`,
+    `demo-vault coverage: ${String(sections.length)} Try it section(s) have no code button to perform their setup.`,
     `Add one, or state why the steps cannot be scripted with <!-- obsidian-dev-toolkit-disable-next-line ${TRY_IT_RULE} -- <reason> --> above the heading.`,
     ...sections.map((section) => `  ${section}`)
   ].join('\n');
