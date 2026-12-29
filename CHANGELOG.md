@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 19.6.0
+
+This release has 1 new feature. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.
+
+### New
+
+- accept the new `CodeScript Toolkit` button name and lint code block names
+
 ## 19.5.0
 
 This release has 1 new feature, 1 fix and 1 documentation change. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
