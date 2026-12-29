@@ -217,7 +217,7 @@ const OPEN_VAULT_ROUTE_SEGMENT = 'demo-vault';
 const LEADING_NUMBER_REG_EXP = /^(?<Number>\d+)\s/;
 const OPEN_VAULT_SIDEBAR_ORDER = 9999;
 const VAULT_ONLY_FINDING_LABELS: Readonly<Record<VaultOnlyTextFinding['kind'], string>> = {
-  'code-button': 'a code-button block',
+  'code-button': 'a code button block',
   'demo-setup-call': 'a demoSetup.ts call',
   'welcome': 'a welcome to the demo vault'
 };
@@ -356,7 +356,7 @@ export async function generateDemoVaultDocs(params: GenerateDemoVaultDocsParams)
     throw new Error([
       'The docs site would publish text that works only inside the demo vault:',
       ...vaultOnlyFindings.map((finding) => `  ${finding}`),
-      `Leave it out of the site by putting ${DOCS_SITE_VAULT_ONLY_MARKER} on the line before it and ${DOCS_SITE_END_MARKER} on the line after it in the note. A Try it section and a code-button that calls demoSetup.ts are left out by themselves.`
+      `Leave it out of the site by putting ${DOCS_SITE_VAULT_ONLY_MARKER} on the line before it and ${DOCS_SITE_END_MARKER} on the line after it in the note. A Try it section and a code button that calls demoSetup.ts are left out by themselves.`
     ].join('\n'));
   }
 

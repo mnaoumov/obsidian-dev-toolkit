@@ -5,7 +5,7 @@
  *
  * A demo vault is written for Obsidian, so its notes carry syntax Starlight does not read: links to other notes
  * by file path (`[Central topic](<./Topics/Central topic.md>)`) and as wikilinks, callouts (`> [!note] Title`), embeds,
- * `%%comments%%`, `==highlights==`, block ids and `code-button` blocks. This module rewrites each into the Markdown
+ * `%%comments%%`, `==highlights==`, block ids and code button blocks. This module rewrites each into the Markdown
  * Starlight renders - site routes, `:::variant[Title]` asides, `<mark>`, plain fenced code - and leaves everything
  * else as written. It works on the source text line by line, so a fenced code block and an inline code span are
  * never rewritten.
@@ -24,6 +24,8 @@ import {
   parse as parseYaml,
   stringify as stringifyYaml
 } from 'yaml';
+
+import { isCodeButtonInfo } from '../code-button-languages.ts';
 
 /**
  * Maps a fenced code block language of the vault to the language the site highlights it as, e.g.
@@ -121,7 +123,7 @@ export interface DemoVaultNoteSettings {
   readonly publish: boolean;
 
   /**
-   * Whether the page shows the try-me aside (`try-me`), or `null` to decide by whether the note has a `code-button`.
+   * Whether the page shows the try-me aside (`try-me`), or `null` to decide by whether the note has a code button.
    */
   readonly tryMe: boolean | null;
 }
@@ -166,7 +168,7 @@ export interface DemoVaultPage {
  */
 export interface VaultOnlyTextFinding {
   /**
-   * What was found: a `code-button` block, a call of the vault's `demoSetup.ts`, or a welcome to the demo vault.
+   * What was found: a code button block, a call of the vault's `demoSetup.ts`, or a welcome to the demo vault.
    */
   readonly kind: 'code-button' | 'demo-setup-call' | 'welcome';
 
@@ -249,7 +251,6 @@ const VIDEO_EXTENSIONS = new Set(['mov', 'mp4', 'webm']);
 
 const BLOCK_ID_REG_EXP = /\s\^[\w-]+$/;
 const CALLOUT_REG_EXP = /^>\s?\[!(?<Type>[^\]]+)\](?<Fold>[+-]?)\s*(?<Title>.*)$/;
-const CODE_BUTTON_LANGUAGE = 'code-button';
 const DEMO_SETUP_CALL_REG_EXP = /require\(\s*['"`][^'"`]*demoSetup(?:\.ts)?['"`]\s*\)/;
 const DOCS_SITE_MARKER_REG_EXP = /^\s*%%\s*docs-site:\s*(?<Marker>[\w-]+)\s*(?<Close>%%)?\s*$/;
 const HEADING_LEVEL_REG_EXP = /^ {0,3}(?<Hashes>#{1,6})(?:\s|$)/;
@@ -458,7 +459,7 @@ export function convertMarkdownLines(lines: readonly string[], context: DemoVaul
 }
 
 /**
- * Finds the lines of a generated page that only make sense inside the demo vault: a `code-button` block (outside any
+ * Finds the lines of a generated page that only make sense inside the demo vault: a code button block (outside any
  * other fence, so a note teaching the syntax inside a longer `md` fence is not one), a `require()` of the vault's
  * `demoSetup.ts` anywhere, and a welcome to the demo vault outside code. The docs build fails on any of them.
  *
@@ -485,7 +486,7 @@ export function findVaultOnlyText(markdown: string): VaultOnlyTextFinding[] {
     const fenceMatch = FENCE_REG_EXP.exec(line);
     if (fenceMatch !== null) {
       fenceMarker = getMandatoryNamedGroup(fenceMatch, 'Marker');
-      if (getMandatoryNamedGroup(fenceMatch, 'Info').trim() === CODE_BUTTON_LANGUAGE) {
+      if (isCodeButtonInfo(getMandatoryNamedGroup(fenceMatch, 'Info'))) {
         findings.push({ kind: 'code-button', lineNumber, text });
       }
       continue;
@@ -738,7 +739,7 @@ function isBlockLineConsumed(line: string, state: LineConversionState, output: s
 
 function isCodeButtonFence(line: string): boolean {
   const match = FENCE_REG_EXP.exec(line);
-  return match !== null && getMandatoryNamedGroup(match, 'Info').trim() === CODE_BUTTON_LANGUAGE;
+  return match !== null && isCodeButtonInfo(getMandatoryNamedGroup(match, 'Info'));
 }
 
 // A fence closes on a line of the same character, at least as long as the opening run, with no info string.
@@ -878,11 +879,11 @@ function renderCallout(callout: CalloutState, context: DemoVaultNoteConversionCo
 }
 
 function renderFence(fence: FenceState, closingLine: null | string, context: DemoVaultNoteConversionContext): string[] {
-  if (fence.info !== CODE_BUTTON_LANGUAGE) {
+  if (!isCodeButtonInfo(fence.info)) {
     return [`${fence.indent}${fence.marker}${renderFenceInfo(fence.info, context)}`, ...fence.lines, ...(closingLine === null ? [] : [closingLine])];
   }
 
-  // A `code-button` block is a button in the vault, running the code under it. The site cannot run it, so it shows
+  // A code button block is a button in the vault, running the code under it. The site cannot run it, so it shows
   // the code, titled with the button's caption. A fence in a list item is indented with its item, and so is its code.
   const { indent } = fence;
   const { body, properties } = splitFrontmatter(fence.lines.map((line) => line.startsWith(indent) ? line.slice(indent.length) : line.trimStart()).join('\n'));

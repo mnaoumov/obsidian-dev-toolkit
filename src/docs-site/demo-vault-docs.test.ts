@@ -174,7 +174,7 @@ describe('generateDemoVaultDocs', () => {
       The docs site would publish text that works only inside the demo vault:
         00 Start.md (index.md:6) a welcome to the demo vault: Welcome to the Sample demo vault. Open [Feature](./guides/feature/) and press its first button.
         01 Feature.md (guides/feature.md:17) a demoSetup.ts call: To put the notes back, run \`await require('/demoSetup.ts').resetDemo(app)\` in the console.
-      Leave it out of the site by putting %% docs-site: vault-only %% on the line before it and %% docs-site: end %% on the line after it in the note. A Try it section and a code-button that calls demoSetup.ts are left out by themselves.
+      Leave it out of the site by putting %% docs-site: vault-only %% on the line before it and %% docs-site: end %% on the line after it in the note. A Try it section and a code button that calls demoSetup.ts are left out by themselves.
     `);
   });
 });
