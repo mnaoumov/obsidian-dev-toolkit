@@ -149,6 +149,12 @@ function getDemoVaultSetupConfigs(): Linter.Config[] {
         'import-x/no-extraneous-dependencies': 'off',
         'import/no-extraneous-dependencies': 'off',
         /*
+         * The rule asks for `showAutoHideNotice()`, which came with `@mnaoumov/obsidian-lib` 15.3.0. These files load
+         * the copy `CodeScript Toolkit` serves, and its latest release, 16.0.0, serves 15.1.0, where that import fails
+         * and every demo button with it. It can come back once a released `CodeScript Toolkit` serves 15.3.0 or later.
+         */
+        'obsidian-dev-toolkit/no-raw-notice': 'off',
+        /*
          * The rule asks for, and its fix inserts, `import dedent from 'dedent'`. These files run through
          * `CodeScript Toolkit` from a vault copied out of the repository (the release zip, the buttons suite's temp
          * vault), where no `node_modules` holds `dedent`, so that import fails to load the whole setup module and every

@@ -45,6 +45,16 @@ describe('defineEslintConfigs', () => {
   }, CONFIG_TIMEOUT_IN_MILLISECONDS);
 
   it.each([
+    ['demo-vault/_assets/CodeScriptToolkit/demoSetup.ts', 0],
+    ['demo-vault/_assets/CodeScriptToolkit/startup.ts', 0],
+    ['src/main.ts', 2]
+  ])('sets no-raw-notice for %s to severity %i', async (filePath, severity) => {
+    const eslint = new ESLint({ overrideConfig: defineEslintConfigs(), overrideConfigFile: true });
+    const config: unknown = await eslint.calculateConfigForFile(filePath);
+    expect(config).toHaveProperty(['rules', 'obsidian-dev-toolkit/no-raw-notice', 0], severity);
+  }, CONFIG_TIMEOUT_IN_MILLISECONDS);
+
+  it.each([
     ['src/foo.obsidian.integration.test.ts', 0],
     ['src/foo.test.ts', 2],
     ['src/main.ts', 2]
