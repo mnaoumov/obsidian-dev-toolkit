@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 19.6.1
+
+This release has 1 fix. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### Fixed
+
+- **lint:** turn `no-raw-notice` off for demo vault setup code
+
 ## 19.6.0
 
 This release has 1 new feature. 1 maintenance commit (tests, build, CI, refactoring, dependencies) is not listed.

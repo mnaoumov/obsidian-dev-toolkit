@@ -1,6 +1,6 @@
 {
   "name": "obsidian-dev-toolkit",
-  "version": "19.6.0",
+  "version": "19.6.1",
   "description": "Agent skills for Obsidian plugins built with @mnaoumov/obsidian-dev-toolkit: build, test, release and the demo vault.",
   "author": {
     "name": "Michael Naumov"
