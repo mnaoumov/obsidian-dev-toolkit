@@ -983,6 +983,40 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
     });
   });
 
+  describe('Capture the emulator log', () => {
+    async function capture(adbCommands: string): Promise<BinCallsResult> {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const binFolder = join(folder, 'bin');
+      const log = join(folder, 'adb.log');
+      await mkdir(binFolder, { recursive: true });
+      await writeFile(log, '');
+      await writeFile(join(binFolder, 'adb'), `#!/usr/bin/env bash\necho "$*" >> "${toPosix(log)}"\n${adbCommands}\n`, { mode: 0o755 });
+      const result = runStep(getRun(release, 'Capture the emulator log'), folder, {
+        PATH: `${binFolder}${delimiter}${process.env['PATH'] ?? ''}`
+      });
+      return { calls: await readCalls(log), result };
+    }
+
+    it('should save logcat and pull the stack dumps as root', async () => {
+      const { calls, result } = await capture('if [ "$1" = logcat ]; then echo "a log line"; fi');
+      expect(result.status, result.output).toBe(0);
+      expect(calls).toEqual(['logcat -d', 'root', 'pull /data/anr anr']);
+      expect(await readFile(join(folder, 'logcat.txt'), 'utf-8')).toBe('a log line\n');
+    });
+
+    it('should not fail the job when the guest does not answer', async () => {
+      const { calls, result } = await capture('exit 1');
+      expect(result.status, result.output).toBe(0);
+      expect(calls).toHaveLength(3);
+    });
+
+    it('should upload every file it writes', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const paths = String(getJobStep(release, 'android', 'Upload the emulator log').with?.['path']).trim().split('\n');
+      expect(paths).toEqual(['logcat.txt', 'emulator.log', 'anr']);
+    });
+  });
+
   describe('Find the Obsidian APK', () => {
     interface ReleaseFlags {
       readonly draft?: boolean;

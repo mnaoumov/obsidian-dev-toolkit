@@ -545,7 +545,12 @@ jobs:
       - name: Capture the emulator log
         if: always()
         # Without a device `adb logcat` waits for one, even with `-d`.
-        run: timeout 60 adb logcat -d > logcat.txt || true
+        # When a process hangs, the guest writes the stacks of all its threads to /data/anr, and logcat names only the
+        # threads that waited, never the one that held the lock. Only root may read that folder.
+        run: |
+          timeout 60 adb logcat -d > logcat.txt || true
+          timeout 60 adb root || true
+          timeout 120 adb pull /data/anr anr || true
 
       - name: Upload the emulator log
         if: always()
@@ -555,6 +560,7 @@ jobs:
           path: |
             logcat.txt
             emulator.log
+            anr
           if-no-files-found: ignore
 
   probe-result:
