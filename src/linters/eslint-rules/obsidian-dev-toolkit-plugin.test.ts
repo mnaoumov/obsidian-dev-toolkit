@@ -39,6 +39,7 @@ describe('obsidianDevToolkitPlugin', () => {
       'no-raw-notice',
       'no-read-only-copyable-text-input',
       'no-split-sentence-locale-keys',
+      'no-stale-modal-close-selector',
       'no-untrusted-input-events',
       'no-user-facing-frontmatter',
       'no-vault-walk-before-metadata-cache-ready',

@@ -80,6 +80,16 @@ describe('defineEslintConfigs', () => {
     expect(config).not.toHaveProperty(['rules', 'obsidian-dev-toolkit/no-bare-vault-set-config']);
   }, CONFIG_TIMEOUT_IN_MILLISECONDS);
 
+  it.each(['src/foo.desktop.integration.test.ts', 'src/main.ts', 'scripts/vitest-setup.ts'])(
+    'turns no-stale-modal-close-selector on for %s',
+    async (filePath) => {
+      const eslint = new ESLint({ overrideConfig: defineEslintConfigs(), overrideConfigFile: true });
+      const config: unknown = await eslint.calculateConfigForFile(filePath);
+      expect(config).toHaveProperty(['rules', 'obsidian-dev-toolkit/no-stale-modal-close-selector', 0], 2);
+    },
+    CONFIG_TIMEOUT_IN_MILLISECONDS
+  );
+
   it.each(['.github/workflows/build-pages.yml', '.github/workflows/build-pages.yaml'])(
     'reports deploy-pages in the upload job of %s, and nothing else, through the whole config',
     async (filePath) => {

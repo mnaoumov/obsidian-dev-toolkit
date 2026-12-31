@@ -27,6 +27,7 @@ import { noOverCapWaitInEvalInObsidian } from './no-over-cap-wait-in-eval-in-obs
 import { noRawNotice } from './no-raw-notice.ts';
 import { noReadOnlyCopyableTextInput } from './no-read-only-copyable-text-input.ts';
 import { noSplitSentenceLocaleKeys } from './no-split-sentence-locale-keys.ts';
+import { noStaleModalCloseSelector } from './no-stale-modal-close-selector.ts';
 import { noUntrustedInputEvents } from './no-untrusted-input-events.ts';
 import { noUserFacingFrontmatter } from './no-user-facing-frontmatter.ts';
 import { noVaultWalkBeforeMetadataCacheReady } from './no-vault-walk-before-metadata-cache-ready.ts';
@@ -79,6 +80,7 @@ export const obsidianDevToolkitPlugin: ESLint.Plugin = {
     'no-raw-notice': noRawNotice,
     'no-read-only-copyable-text-input': noReadOnlyCopyableTextInput,
     'no-split-sentence-locale-keys': noSplitSentenceLocaleKeys,
+    'no-stale-modal-close-selector': noStaleModalCloseSelector,
     'no-untrusted-input-events': noUntrustedInputEvents,
     'no-user-facing-frontmatter': noUserFacingFrontmatter,
     'no-vault-walk-before-metadata-cache-ready': noVaultWalkBeforeMetadataCacheReady,

@@ -447,6 +447,11 @@ function getObsidianOverrideConfigs(context: EslintConfigContext): Linter.Config
          * otherwise be enforced nowhere.
          */
         'obsidian-dev-toolkit/no-over-cap-wait-in-eval-in-obsidian': 'error',
+        /*
+         * Obsidian 1.13.0 renamed the close button of a dialog, so the old class alone closes nothing, silently. On
+         * every file, since test setup scripts and code that drives Obsidian outside a test close dialogs too.
+         */
+        'obsidian-dev-toolkit/no-stale-modal-close-selector': 'error',
         'obsidian-dev-toolkit/require-component-suffix': 'error',
         /*
          * `component.register(() => x[Symbol.dispose]())` has a dedicated helper in `@mnaoumov/obsidian-lib`
