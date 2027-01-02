@@ -22,12 +22,19 @@ import type {
   TestProjectInlineConfiguration,
   ViteUserConfig
 } from 'vitest/config';
+import type {
+  BaseSequencer,
+  TestProject,
+  TestSequencerConstructor,
+  TestSpecification
+} from 'vitest/node';
 
 import {
   DEFAULT_VITEST_REPORTERS,
   DEFAULT_VITEST_TEST_EXCLUDE
 } from '@mnaoumov/typescript-dev-toolkit/test-runners/vitest-config';
 import { assertVitestPeerVersions } from '@mnaoumov/typescript-dev-toolkit/test-runners/vitest-peers';
+import { statSync } from 'node:fs';
 import process from 'node:process';
 
 import {
@@ -119,6 +126,17 @@ const STALE_BUILD_GLOBAL_SETUP = '@mnaoumov/obsidian-dev-toolkit/test-runners/st
 
 const DEFAULT_GLOBAL_SETUP = 'obsidian-integration-testing/vitest-global-setup-plugin';
 
+/*
+ * The per-worker setup of every project that drives an Obsidian window: the harness's own, then the removal of the
+ * notices an earlier test file left over the elements the next one clicks.
+ */
+const OBSIDIAN_SETUP_FILES: readonly string[] = [
+  'obsidian-integration-testing/vitest-setup',
+  '@mnaoumov/obsidian-dev-toolkit/test-runners/clear-leftover-notices-vitest-setup'
+];
+
+const DEFAULT_SEQUENCER_NAME = 'BaseSequencer';
+
 const PLUGIN_DATA_GLOBAL_SETUP = '@mnaoumov/obsidian-dev-toolkit/test-runners/plugin-data-vitest-global-setup';
 
 /*
@@ -186,7 +204,7 @@ export class ObsidianPluginVitestConfigContext {
     hookTimeout: ANDROID_TIMEOUT_IN_MILLISECONDS * HOOK_TIMEOUT_MULTIPLIER,
     include: [ANDROID_TEST_FILES, CROSS_PLATFORM_TEST_FILES],
     name: 'integration-tests:android',
-    setupFiles: ['obsidian-integration-testing/vitest-setup'],
+    setupFiles: [...OBSIDIAN_SETUP_FILES],
     testTimeout: ANDROID_TIMEOUT_IN_MILLISECONDS
   };
 
@@ -230,7 +248,7 @@ export class ObsidianPluginVitestConfigContext {
     hookTimeout: INTEGRATION_TEST_TIMEOUT_IN_MILLISECONDS * HOOK_TIMEOUT_MULTIPLIER,
     include: [DESKTOP_TEST_FILES, CROSS_PLATFORM_TEST_FILES],
     name: 'integration-tests:desktop',
-    setupFiles: ['obsidian-integration-testing/vitest-setup'],
+    setupFiles: [...OBSIDIAN_SETUP_FILES],
     testTimeout: INTEGRATION_TEST_TIMEOUT_IN_MILLISECONDS
   };
 
@@ -289,7 +307,7 @@ export class ObsidianPluginVitestConfigContext {
     hookTimeout: PERFORMANCE_TIMEOUT_IN_MILLISECONDS,
     include: [DESKTOP_PERFORMANCE_TEST_FILES],
     name: 'integration-tests:desktop-performance',
-    setupFiles: ['obsidian-integration-testing/vitest-setup'],
+    setupFiles: [...OBSIDIAN_SETUP_FILES],
     testTimeout: PERFORMANCE_TIMEOUT_IN_MILLISECONDS
   };
 
@@ -491,13 +509,17 @@ export function defineObsidianPluginVitestConfig(options: DefineObsidianPluginVi
    */
   return {
     plugins: [{
-      configureVitest({ project }): void {
+      configureVitest({ project, vitest }): void {
         // Vitest 5 applies VITEST_MAX_WORKERS after fileParallelism has limited the worker count.
         // Restore that limit on the resolved project, including custom projects that share a vault.
-        // The runtime retains this input even though ResolvedConfig omits it from its type.
-        const projectConfig: Pick<ObsidianPluginVitestProjectConfig, 'fileParallelism'> & typeof project.config = project.config;
-        if (projectConfig.fileParallelism === false) {
-          projectConfig.maxWorkers = 1;
+        if (isSerialProject(project)) {
+          project.config.maxWorkers = 1;
+        }
+
+        const { sequence } = vitest.config;
+        // The hook runs once per project, and a sequencer the caller or `--sequence.shuffle` picked stays.
+        if (isDefaultSequencer(sequence.sequencer)) {
+          sequence.sequencer = withSerialProjectOrder(sequence.sequencer);
         }
       },
       name: 'obsidian-dev-toolkit:serial-vitest-projects'
@@ -627,6 +649,18 @@ function getUnitTestExecArgv(): string[] {
 }
 
 /**
+ * Tells whether a sequencer is the one `vitest` uses when nobody picks another.
+ *
+ * It goes by the name, since importing the class would load `vitest`, an optional peer of the barrel this module is on.
+ *
+ * @param Sequencer - The sequencer `vitest` resolved.
+ * @returns Whether it is the default one.
+ */
+function isDefaultSequencer(Sequencer: TestSequencerConstructor): Sequencer is typeof BaseSequencer {
+  return Sequencer.name === DEFAULT_SEQUENCER_NAME;
+}
+
+/**
  * Tells whether the process runs on a Linux CI runner, where no desktop Obsidian is installed.
  *
  * `GITHUB_ACTIONS` is what GitHub sets; `CI` is what most other CI services set, GitHub included.
@@ -644,6 +678,48 @@ function isLinuxCiRunner(): boolean {
 
   const ci = process.env['CI']?.toLowerCase();
   return ci !== undefined && ci !== '' && ci !== '0' && ci !== 'false';
+}
+
+/**
+ * Tells whether the files of a project must not overlap. One worker alone does not say so: a small machine gives every
+ * project one.
+ *
+ * @param project - The resolved project.
+ * @returns Whether the project turns `fileParallelism` off.
+ */
+function isSerialProject(project: TestProject): boolean {
+  // The runtime retains this input even though ResolvedConfig omits it from its type.
+  const projectConfig: Pick<ObsidianPluginVitestProjectConfig, 'fileParallelism'> & typeof project.config = project.config;
+  return projectConfig.fileParallelism === false;
+}
+
+/**
+ * Puts the files of each serial project in one fixed order, the largest first, and leaves the other projects alone.
+ *
+ * It is the order `vitest` itself uses while it has no timings, so the one a fresh CI checkout gets. With timings of an
+ * earlier run it orders the files by duration, and a failed one first. That shortens a parallel run, but the files of a
+ * serial project share one Obsidian window and one vault, and what one file leaves there can break the next: the order
+ * decides whether that shows. Ordered by local timings, it showed on CI alone, in the middle of a release.
+ *
+ * @param files - The test files of every project, in the order `vitest` chose.
+ * @returns The files, with those of each serial project re-ordered within the places that project has.
+ */
+function sortSerialProjectFiles(files: readonly TestSpecification[]): TestSpecification[] {
+  const serialFilesByProject = new Map<TestProject, TestSpecification[]>();
+  for (const { project } of files) {
+    if (!isSerialProject(project) || serialFilesByProject.has(project)) {
+      continue;
+    }
+
+    const sizedFiles = files
+      .filter((file) => file.project === project)
+      .map((file) => ({ file, size: statSync(file.moduleId).size }));
+    // By path where the sizes are equal, so the order never depends on the one `vitest` chose.
+    sizedFiles.sort((a, b) => b.size - a.size || (a.file.moduleId < b.file.moduleId ? -1 : 1));
+    serialFilesByProject.set(project, sizedFiles.map(({ file }) => file));
+  }
+
+  return files.map((file) => serialFilesByProject.get(file.project)?.shift() ?? file);
 }
 
 /**
@@ -709,4 +785,24 @@ function validateCustomProjects(customProjects: TestProjectConfiguration[]): voi
       `The custom vitest project ${label} declares no \`test.include\`, so vitest falls back to its default glob and the project collects EVERY test file — including the \`*-capture.\` suites that rewrite checked-in screenshots. Declare an explicit \`include\`, or spread a standard project (\`...context.desktop\`) and override it.`
     );
   }
+}
+
+/**
+ * Derives a sequencer that gives the files of the serial projects a fixed order, see {@link sortSerialProjectFiles}.
+ *
+ * @param Sequencer - The default sequencer of `vitest`.
+ * @returns The derived sequencer.
+ */
+function withSerialProjectOrder(Sequencer: typeof BaseSequencer): TestSequencerConstructor {
+  return class SerialProjectsSequencer extends Sequencer {
+    /**
+     * Sorts the test files.
+     *
+     * @param files - The test files of every project.
+     * @returns The sorted files.
+     */
+    public override async sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+      return sortSerialProjectFiles(await super.sort(files));
+    }
+  };
 }

@@ -14,7 +14,8 @@
  * ]
  * ```
  *
- * Replaces `obsidian-integration-testing/vitest-global-setup-plugin`; do not list both.
+ * Replaces `obsidian-integration-testing/vitest-global-setup-plugin`; do not list both. With
+ * `defineObsidianPluginVitestConfig`, append the setup file to the `setupFiles` the context already has.
  *
  * If the project already needs its own `populate` (demo-vault fixtures, a large performance vault), skip
  * this module and compose instead — merge {@link getIntegrationTestPluginPopulate} into that map and pass

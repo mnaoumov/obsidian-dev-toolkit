@@ -66,6 +66,10 @@ Set `context.desktopAfterLayoutReadyGlobalSetup = false` to leave the project ou
 
 Integration projects run files serially because their files share a harness-owned vault. The configuration preserves `fileParallelism: false` even when `VITEST_MAX_WORKERS` sets a larger worker cap, while unit projects retain their worker cap. Custom projects spread from `context.desktop` or `context.android` inherit the same protection; keep the returned configuration's `plugins` when composing it with another `Vite` configuration.
 
+The files of such a project run largest first, on every machine. Without this, `Vitest` orders them by the timings of the last local run, while a fresh CI checkout has no timings and starts with the largest file, so a suite that leaves something behind for the next one could fail on CI alone. A sequencer you set yourself and `--sequence.shuffle` still win, and unit projects keep `Vitest`'s own order.
+
+The files also share one Obsidian window, where a sticky notice of one file covers a button the next one clicks. The desktop, performance and Android projects therefore list `@mnaoumov/obsidian-dev-toolkit/test-runners/clear-leftover-notices-vitest-setup` in their `setupFiles`, which removes every notice before each test file. The first file after Obsidian loads is the exception: it still finds the notices of the startup, so a suite can read or answer them. Add your own setup files to `context.desktop.setupFiles` rather than replacing the list, or name this module in yours.
+
 Set `OBSIDIAN_VERSION` to pin the desktop project to a specific Obsidian (for example `OBSIDIAN_VERSION=catalyst-latest`). When it is unset, no version is pinned and the installed Obsidian runs as it is.
 
 Customize through the two hooks: `editContext` edits the standard projects in place, and `customProjects` appends projects the base does not know about:
@@ -252,7 +256,7 @@ setupFiles: [
 ],
 ```
 
-Importing `@mnaoumov/obsidian-dev-toolkit/integration-test-setup` registers a renderer-side resolver whose result the harness merges into `lib`. Registration is idempotent, so naming it from more than one setup file is safe.
+Importing `@mnaoumov/obsidian-dev-toolkit/integration-test-setup` registers a renderer-side resolver whose result the harness merges into `lib`. Registration is idempotent, so naming it from more than one setup file is safe. With `defineObsidianPluginVitestConfig`, append it to the `setupFiles` the context already has, which also clear the notices of the earlier test files.
 
 ### 3. A triple-slash reference: activate the types
 

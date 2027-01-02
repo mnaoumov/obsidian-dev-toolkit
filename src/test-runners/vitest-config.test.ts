@@ -25,7 +25,10 @@ import {
   it,
   vi
 } from 'vitest';
-import { createVitest } from 'vitest/node';
+import {
+  BaseSequencer,
+  createVitest
+} from 'vitest/node';
 
 import {
   DEFAULT_VITEST_REPORTERS,
@@ -167,6 +170,19 @@ describe('ObsidianPluginVitestConfigContext', () => {
       'src/**/*.android.integration.test.ts',
       'src/**/*.cross-platform.integration.test.ts'
     ]);
+  });
+
+  it('should clear the notices of the earlier test files in every project that drives an Obsidian window', () => {
+    const context = new ObsidianPluginVitestConfigContext();
+    for (const project of [context.android, context.desktop, context.desktopPerformance]) {
+      expect(project.setupFiles).toEqual([
+        'obsidian-integration-testing/vitest-setup',
+        '@mnaoumov/obsidian-dev-toolkit/test-runners/clear-leftover-notices-vitest-setup'
+      ]);
+    }
+    expect(context.noApp.setupFiles).toBeUndefined();
+    // Each project has a list of its own, so an edit of one does not reach the others.
+    expect(context.android.setupFiles).not.toBe(context.desktop.setupFiles);
   });
 
   it('should keep every integration suite out of the unit project', () => {
@@ -854,6 +870,44 @@ describe('defineObsidianPluginVitestConfig project isolation', { timeout: PROJEC
       expect(vitest.projects.map((project) => project.config.maxWorkers)).toEqual([2]);
     } finally {
       await vitest.close();
+    }
+  });
+
+  it('should sort the files of a serial project by size, then by path, and leave a parallel project alone', async () => {
+    // One worker, as on a small machine, does not make the unit project a serial one.
+    vi.stubEnv('VITEST_MAX_WORKERS', '1');
+    const folder = mkdtempSync(join(tmpdir(), 'obsidian-vitest-sort-'));
+    mkdirSync(join(folder, 'src'));
+    for (const [name, size] of [['small', 10], ['medium-b', 20], ['medium-a', 20], ['large', 30]] as const) {
+      for (const suffix of ['', '.no-app.integration']) {
+        writeFileSync(join(folder, 'src', `${name}${suffix}.test.ts`), ' '.repeat(size));
+      }
+    }
+    const vitest = await createVitest({
+      config: false,
+      project: ['integration-tests:no-app', 'unit-tests'],
+      reporters: [],
+      root: folder,
+      watch: false
+    }, defineObsidianPluginVitestConfig());
+    try {
+      const specifications = await vitest.globTestSpecifications();
+      // Both orders of one input, so the order of two files of one size cannot come from the input.
+      for (const files of [specifications, [...specifications].reverse()]) {
+        // The reference keeps whatever `vitest` itself decides for the parallel project.
+        const defaultOrder = await new BaseSequencer(vitest).sort(files);
+        const order = await new vitest.config.sequence.sequencer(vitest).sort(files);
+        expect(order.filter((file) => file.project.name === 'integration-tests:no-app').map((file) => basename(file.moduleId))).toEqual([
+          'large.no-app.integration.test.ts',
+          'medium-a.no-app.integration.test.ts',
+          'medium-b.no-app.integration.test.ts',
+          'small.no-app.integration.test.ts'
+        ]);
+        expect(order.filter((file) => file.project.name === 'unit-tests')).toEqual(defaultOrder.filter((file) => file.project.name === 'unit-tests'));
+      }
+    } finally {
+      await vitest.close();
+      rmSync(folder, { force: true, recursive: true });
     }
   });
 

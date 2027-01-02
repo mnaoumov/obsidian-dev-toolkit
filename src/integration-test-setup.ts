@@ -14,6 +14,9 @@
  * ]
  * ```
  *
+ * With `defineObsidianPluginVitestConfig`, append it to the `setupFiles` the context already has instead: a list written
+ * in full drops the module that clears the notices of the earlier test files.
+ *
  * Importing this module registers a renderer-side resolver whose result the harness merges into the `lib`
  * argument of every `evalInObsidian` callback. Two more pieces are needed for `lib.<helper>` to work:
  *
