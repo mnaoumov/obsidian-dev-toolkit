@@ -343,7 +343,7 @@
     "@commitlint/cli": "^21.3.0",
     "@jest/globals": "^30.5.2",
     "@mnaoumov/obsidian-lib": "^15.3.1",
-    "@mnaoumov/typescript-dev-toolkit": "^18.0.1",
+    "@mnaoumov/typescript-dev-toolkit": "^18.1.0",
     "@obsidian-typings/obsidian-public-latest": "^6.69.0",
     "@parcel/config-default": "^2.16.4",
     "@parcel/core": "^2.16.4",

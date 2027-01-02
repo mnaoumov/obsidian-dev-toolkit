@@ -155,7 +155,7 @@ export function getStringValue(node: JsonNode): null | string {
  * @returns The same node, typed for `context.report()`.
  */
 export function toReportNode(node: unknown): Rule.Node {
-  const bridged: unknown = node;
+  const bridged = node;
   return bridged as Rule.Node;
 }
 

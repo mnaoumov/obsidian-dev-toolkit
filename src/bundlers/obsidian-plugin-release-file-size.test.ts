@@ -60,7 +60,7 @@ describe('assertReleaseFilesWithinSizeLimit', () => {
 
   it('fails naming every file over the limit, its size and the way out', async () => {
     await copyFixture('failing');
-    const message = await check().then(() => '').catch((error: unknown) => String(error));
+    const message = await check().then(() => '').catch(String);
 
     expect(message).toContain(`\`${mainJsPath}\`: 3,421 bytes`);
     expect(message).toContain('styles.css`: 2,272 bytes');

@@ -457,7 +457,7 @@ async function isIdListedInDirectory(id: string, repository: string | undefined)
     const response = await fetch(COMMUNITY_PLUGINS_JSON_URL);
     const entries = response.ok ? await response.json() : undefined;
     return Array.isArray(entries)
-      ? entries.some((entry: unknown) =>
+      ? entries.some((entry) =>
         isRecord(entry)
         && entry['id'] === id
         && (repository === undefined || (typeof entry['repo'] === 'string' && entry['repo'].toLowerCase() === repository.toLowerCase()))

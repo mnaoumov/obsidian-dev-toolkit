@@ -240,7 +240,7 @@ function getClassMethod(functionNode: FunctionNode): ClassMethod | null {
  * @returns The class body, or `null`.
  */
 function getEnclosingClassBody(node: Rule.Node): ClassBody | null {
-  for (let current: null | Rule.Node = node.parent; current; current = current.parent) {
+  for (let current = node.parent; current; current = current.parent) {
     if (current.type === 'ClassBody') {
       return current;
     }
@@ -255,7 +255,7 @@ function getEnclosingClassBody(node: Rule.Node): ClassBody | null {
  * @returns The function, or `null` at module level.
  */
 function getEnclosingFunction(node: Rule.Node): FunctionNode | null {
-  for (let current: null | Rule.Node = node.parent; current; current = current.parent) {
+  for (let current = node.parent; current; current = current.parent) {
     if (isFunctionNode(current)) {
       return current;
     }
