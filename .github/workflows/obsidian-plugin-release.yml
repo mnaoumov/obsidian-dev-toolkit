@@ -10,11 +10,12 @@ name: Obsidian Plugin Release
 # releases by itself and needs only `obsidian-plugin-attest-release-assets.yml`), then push the tag.
 #
 # Bump mode (`bump` set to `major`, `minor`, `patch`, a pre-release type or an exact version) cuts the release on CI, with
-# the tests first: it runs the plugin's gate (and `integration-command` under a virtual display) on the head of the
-# default branch, runs `android-integration-command` in a job of its own against an Android emulator when it is set, runs
-# the plugin's release script on that same commit with `--no-release` to make the release commit and its tag, pushes the
-# tag alone, releases it as tag mode does, and only then fast-forwards the default branch to the release commit. With
-# `dry-run` on it stops after the release script's dry run, and nothing is pushed.
+# the tests first: it checks that the installed toolkits are current and runs the plugin's gate (and
+# `integration-command` under a virtual display) on the head of the default branch, runs `android-integration-command`
+# in a job of its own against an Android emulator when it is set, runs the plugin's release script on that same commit
+# with `--no-release` to make the release commit and its tag, pushes the tag alone, releases it as tag mode does, and
+# only then fast-forwards the default branch to the release commit. With `dry-run` on it stops after the release script's
+# dry run, and nothing is pushed.
 #
 # A probe (`probe` and `dry-run` both on) tries the gate and the suites out on the branch that started the run, and is
 # green whatever they say: `probe-result` writes each outcome to the run's summary and to the `probe-result` artifact. It
@@ -293,6 +294,24 @@ jobs:
 
       - name: Install dependencies
         run: ${{ steps.settings.outputs.install }}
+
+      - name: Check the toolkits
+        # The release preflight refuses an outdated toolkit, and it runs only in `prepare`, after every suite. This asks
+        # the same question first. A probe releases nothing, so it skips it.
+        if: ${{ !inputs.probe }}
+        env:
+          EXEC: ${{ steps.settings.outputs.exec }}
+        # The command is new in `@mnaoumov/typescript-dev-toolkit` 19.1.0. It is looked up before it is run, because a
+        # package manager's exec fails on a missing command as it does on a refusal, and `bun x` would download one.
+        run: |
+          if [ ! -e node_modules/.bin/check-toolkits ]; then
+            echo '::notice::The installed @mnaoumov/typescript-dev-toolkit has no check-toolkits command, so an outdated toolkit is found only by the prepare job.'
+            exit 0
+          fi
+          if ! $EXEC check-toolkits; then
+            echo '::error::The release preflight would refuse the installed toolkits, so the release stops before the test suites. The fixes are in the log of this step.'
+            exit 1
+          fi
 
       - name: Gate
         id: gate

@@ -22,8 +22,8 @@ const USAGE = 'Usage: release:ci <major|minor|patch|premajor|preminor|prepatch|p
  *
  * @param $arguments - The arguments, without the node and script paths.
  * @returns A {@link Promise} that resolves to the exit code: `0` when the release is published (a dry run: when the
- *   run is green), `1` when the run is red, `2` when the arguments are wrong or the run could not be started, found or
- *   read.
+ *   run is green), `1` when the run is red, `2` when the arguments are wrong, an installed toolkit is outdated or the
+ *   run could not be started, found or read.
  */
 export async function runReleaseCiCli($arguments: string[]): Promise<ReleaseOnCiExitCode> {
   let params: ReleaseOnCiParams;
