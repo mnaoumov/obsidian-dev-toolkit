@@ -9,6 +9,9 @@
  * installed dependencies, so this half runs here, with the developer's own `gh` login. The description needs admin
  * rights no workflow token has, so it is set here too.
  *
+ * Before anything is started, the installed toolkits are checked as the release preflight checks them, because the
+ * workflow's own preflight runs only after its test suites.
+ *
  * The run is found by its id, not by time: the workflow's dispatch runs are listed before the dispatch, and the first
  * run that was not in that list is the one this call started. So a clock that differs from `GitHub`'s does not matter.
  * The new tag is found the same way, as the one tag on `origin` that was not there before the run.
@@ -33,7 +36,8 @@ export const ReleaseOnCiExitCode = {
    */
   RunFailed: 1,
   /**
-   * The run could not be started, found or read, or its new tag could not be told.
+   * The run was not started because the release preflight would refuse the installed toolkits, or it could not be
+   * started, found or read, or its new tag could not be told.
    */
   // eslint-disable-next-line no-magic-numbers -- An exit code, named by this object.
   RunUnreadable: 2
@@ -179,8 +183,8 @@ class ReleaseOnCiStop extends Error {
 }
 
 /**
- * Starts the release workflow in bump mode, follows the run and closes the released issues on green, as described in
- * the file overview.
+ * Checks the installed toolkits, starts the release workflow in bump mode, follows the run and closes the released
+ * issues on green, as described in the file overview.
  *
  * Each job's state is printed whenever it changes. A failure to close an issue is printed and does not change the
  * exit code, because the release is published by then and nothing about it can be undone.
@@ -200,6 +204,7 @@ export async function releaseOnCi(params: ReleaseOnCiParams): Promise<ReleaseOnC
   };
 
   try {
+    await assertToolkitsCurrent(context);
     const knownRunIds = await step('Could not read the state before the release', () => listRunIds(context));
     const tagsBefore = context.isDryRun ? [] : await step('Could not read the state before the release', listRemoteTags);
     await step(`Could not start ${context.workflow}`, () => dispatch(context));
@@ -213,6 +218,23 @@ export async function releaseOnCi(params: ReleaseOnCiParams): Promise<ReleaseOnC
     }
     throw error;
   }
+}
+
+async function assertToolkitsCurrent(context: ReleaseOnCiContext): Promise<void> {
+  // New in `@mnaoumov/typescript-dev-toolkit` 19.1.0, and the peer range admits older ones. A named import of it would
+  // keep this module from loading there, so it is read from the module at run time.
+  const releasePreflight: Partial<typeof import('@mnaoumov/typescript-dev-toolkit/release-preflight')> = await import('@mnaoumov/typescript-dev-toolkit/release-preflight');
+  const { getToolingProblems } = releasePreflight;
+  if (getToolingProblems === undefined) {
+    context.log('The installed @mnaoumov/typescript-dev-toolkit cannot check the toolkits before the release, so only the run checks them.');
+    return;
+  }
+  const problems = await step('Could not check the installed toolkits', getToolingProblems);
+  if (problems.length === 0) {
+    return;
+  }
+  const lines = problems.map((problem, index) => `${String(index + 1)}. ${problem.problem} Fix: ${problem.fix}`);
+  throw unreadable(`Did not start ${context.workflow}: the release preflight would refuse the installed toolkits.\n${lines.join('\n')}`);
 }
 
 async function closeIssues(context: ReleaseOnCiContext, tag: string): Promise<void> {

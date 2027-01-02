@@ -1,5 +1,6 @@
 import { exec } from '@mnaoumov/typescript-dev-toolkit/exec';
 import { syncGitHubRepoDescription } from '@mnaoumov/typescript-dev-toolkit/github-repo-description';
+import { getToolingProblems } from '@mnaoumov/typescript-dev-toolkit/release-preflight';
 import { closeReleasedIssues } from '@mnaoumov/typescript-dev-toolkit/released-issues';
 import { noopAsync } from '@mnaoumov/typescript-lib/function';
 import { castTo } from '@mnaoumov/typescript-lib/object-utils';
@@ -17,7 +18,17 @@ import {
   ReleaseOnCiExitCode
 } from './release-ci.ts';
 
+const preflight = vi.hoisted(() => ({ isToolingCheckMissing: false }));
+
 vi.mock('@mnaoumov/typescript-dev-toolkit/exec', () => ({ exec: vi.fn() }));
+vi.mock('@mnaoumov/typescript-dev-toolkit/release-preflight', () => {
+  const getToolingProblemsMock = vi.fn();
+  return {
+    get getToolingProblems(): unknown {
+      return preflight.isToolingCheckMissing ? undefined : getToolingProblemsMock;
+    }
+  };
+});
 vi.mock('@mnaoumov/typescript-dev-toolkit/released-issues', () => ({ closeReleasedIssues: vi.fn() }));
 vi.mock('@mnaoumov/typescript-dev-toolkit/github-repo-description', () => ({ syncGitHubRepoDescription: vi.fn() }));
 vi.mock('@mnaoumov/typescript-lib/async', () => ({ sleep: vi.fn(() => noopAsync()) }));
@@ -26,6 +37,7 @@ vi.mock('@mnaoumov/typescript-lib/async', () => ({ sleep: vi.fn(() => noopAsync(
 const execMock = vi.mocked(castTo<(command: string[], options: object) => Promise<string>>(exec));
 const closeMock = vi.mocked(closeReleasedIssues);
 const syncMock = vi.mocked(syncGitHubRepoDescription);
+const toolingProblemsMock = vi.mocked(getToolingProblems);
 
 const RUN_URL = 'https://github.com/o/r/actions/runs/12';
 
@@ -113,6 +125,49 @@ describe('releaseOnCi', () => {
     closeMock.mockReset();
     closeMock.mockResolvedValue([]);
     syncMock.mockReset();
+    preflight.isToolingCheckMissing = false;
+    toolingProblemsMock.mockReset();
+    toolingProblemsMock.mockResolvedValue([]);
+  });
+
+  it.each([false, true])('should refuse outdated toolkits before it starts anything (dry run: %s)', async (isDryRun) => {
+    const calls = fakeGitHub({ runLists: [[], [5]], runViews: [view('completed', 'success', [])], tagLists: [[], ['1.0.1']] });
+    toolingProblemsMock.mockResolvedValue([
+      { fix: 'run `npm ci`.', problem: 'The lock differs.' },
+      { fix: 'update it.', problem: 'A toolkit is outdated.' }
+    ]);
+
+    const result = await releaseOnCi({ bump: 'patch', isDryRun, log });
+
+    expect(result).toEqual({
+      exitCode: ReleaseOnCiExitCode.RunUnreadable,
+      failedJobs: [],
+      message: 'Did not start release.yml: the release preflight would refuse the installed toolkits.\n'
+        + '1. The lock differs. Fix: run `npm ci`.\n'
+        + '2. A toolkit is outdated. Fix: update it.'
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it('should exit 2 before it starts anything when the toolkits cannot be checked', async () => {
+    const calls = fakeGitHub({ runLists: [[]], runViews: [], tagLists: [[]] });
+    toolingProblemsMock.mockRejectedValue(new Error('no package.json'));
+
+    const result = await releaseOnCi({ bump: 'patch', log });
+
+    expect(result.exitCode).toBe(ReleaseOnCiExitCode.RunUnreadable);
+    expect(result.message).toBe('Could not check the installed toolkits: no package.json');
+    expect(calls).toEqual([]);
+  });
+
+  it('should release, saying so, when the installed toolkit has no such check', async () => {
+    preflight.isToolingCheckMissing = true;
+    fakeGitHub({ runLists: [[], [5]], runViews: [view('completed', 'success', [])], tagLists: [[], ['1.0.1']] });
+
+    const result = await releaseOnCi({ bump: 'patch', log });
+
+    expect(result.tag).toBe('1.0.1');
+    expect(lines[0]).toBe('The installed @mnaoumov/typescript-dev-toolkit cannot check the toolkits before the release, so only the run checks them.');
   });
 
   it('should dispatch, follow the new run, and close the issues of the new tag', async () => {
@@ -288,6 +343,7 @@ describe('releaseOnCi', () => {
 
 describe('releaseOnCi with a malformed run', () => {
   it('should rethrow an error that is not a stop', async () => {
+    toolingProblemsMock.mockResolvedValue([]);
     fakeGitHub({ runLists: [[], [5]], runViews: [{ status: 'completed', url: RUN_URL }], tagLists: [[]] });
 
     await expect(releaseOnCi({ bump: 'patch', log: vi.fn() })).rejects.toThrow(TypeError);

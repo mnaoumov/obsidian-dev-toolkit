@@ -404,6 +404,44 @@ describe.skipIf(BASH === null)('the workflow steps under bash', { timeout: BASH_
     });
   });
 
+  describe('Check the toolkits', () => {
+    async function runToolkitCheck(exec: string, hasCommand = true): Promise<StepResult> {
+      if (hasCommand) {
+        await mkdir(join(folder, 'node_modules', '.bin'), { recursive: true });
+        await writeFile(join(folder, 'node_modules', '.bin', 'check-toolkits'), '');
+      }
+      await writeFile(join(folder, 'exec.sh'), exec);
+      return runStep(getRun(await readWorkflow('obsidian-plugin-release.yml'), 'Check the toolkits'), folder, { EXEC: 'bash exec.sh' });
+    }
+
+    it('should run straight after the install, before the gate and the suites, and not for a probe', async () => {
+      const release = await readWorkflow('obsidian-plugin-release.yml');
+      const names = release.jobs['gate']?.steps.map((step) => step.name) ?? [];
+      const index = names.indexOf('Check the toolkits');
+      expect(names.slice(index - 1, index + 2)).toEqual(['Install dependencies', 'Check the toolkits', 'Gate']);
+      // eslint-disable-next-line no-template-curly-in-string -- The workflow's own expression syntax.
+      expect(getJobStep(release, 'gate', 'Check the toolkits').if).toBe('${{ !inputs.probe }}');
+    });
+
+    it('should pass when the installed command accepts the toolkits', async () => {
+      const result = await runToolkitCheck('echo "ran $*"\n');
+      expect(result).toEqual({ output: 'ran check-toolkits\n', status: 0 });
+    });
+
+    it('should fail when the installed command refuses them', async () => {
+      const result = await runToolkitCheck('echo "1. outdated"\nexit 1\n');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('1. outdated\n::error::The release preflight would refuse the installed toolkits');
+    });
+
+    it('should pass without running anything when the installed toolkit has no such command', async () => {
+      const result = await runToolkitCheck('echo ran\nexit 1\n', false);
+      expect(result.status).toBe(0);
+      expect(result.output).toContain('::notice::The installed @mnaoumov/typescript-dev-toolkit has no check-toolkits command');
+      expect(result.output).not.toContain('ran');
+    });
+  });
+
   describe('Build the documentation site', () => {
     async function runDocsBuild(packageJson: null | Record<string, unknown>): Promise<StepResult> {
       if (packageJson) {
