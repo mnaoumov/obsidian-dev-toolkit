@@ -46,7 +46,7 @@ Build:
 
 Tests:
 
-- **When a unit test times out, a mock does not apply, a global is missing or cannot be stubbed, or a test log shows only totals; and before you change `vitest.config.ts`:** [unit-tests.md](./docs/agents/unit-tests.md)
+- **When a unit test times out, a mock does not apply, a global is missing or cannot be stubbed, or a test log shows only totals or none; and before you change `vitest.config.ts`:** [unit-tests.md](./docs/agents/unit-tests.md)
 - **Before you change what a plugin's tests run on (the `Vitest` and `Jest` configs, released plugins, seeded data, `WebdriverIO`, `obsidian-test`, the performance corpus):** [plugin-test-runners.md](./docs/agents/plugin-test-runners.md)
 - **Before you write an integration test that waits, or that asserts on a notice:** [notices-and-waits.md](./docs/agents/notices-and-waits.md) (L16)
 
