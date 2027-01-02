@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 19.7.0
+
+This release has 4 new features and 1 fix. 4 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
+
+### New
+
+- **deps:** accept @mnaoumov/obsidian-lib 16 as a peer
+- **vitest-config:** clear leftover notices and fix the serial file order
+- **deps:** accept `typescript-dev-toolkit` 19
+- **lint:** report a dialog close button selector that Obsidian 1.13 made stale
+
+### Fixed
+
+- **smoke-pack:** list the notice clearing setup as peer-bound
+
 ## 19.6.1
 
 This release has 1 fix. 2 maintenance commits (tests, build, CI, refactoring, dependencies) are not listed.
