@@ -4,10 +4,7 @@
  * Adds DevTools ignore lists to development maps and compact production maps.
  */
 
-import type {
-  BuildOptions,
-  Plugin
-} from 'esbuild';
+import type { Plugin } from 'esbuild';
 
 import {
   decode,
@@ -190,7 +187,7 @@ export function ignoreListSourceMapPlugin(additionalSources: readonly RegExp[] =
   return {
     name: 'ignore-list-source-map',
     setup(build): void {
-      const options: BuildOptions = build.initialOptions;
+      const options = build.initialOptions;
       const shouldWriteExternalSourceMaps = !options.sourcemap;
       if (shouldWriteExternalSourceMaps) {
         options.sourcemap = 'external';

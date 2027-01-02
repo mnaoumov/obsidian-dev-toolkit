@@ -1,7 +1,4 @@
-import type {
-  Plugin,
-  PluginBuild
-} from 'esbuild';
+import type { PluginBuild } from 'esbuild';
 
 import { runInNewContext } from 'node:vm';
 import {
@@ -13,7 +10,7 @@ import {
 import { preprocessPlugin } from './preprocess-plugin.ts';
 
 function getBanner(isEsm?: boolean): string {
-  const plugin: Plugin = preprocessPlugin(isEsm);
+  const plugin = preprocessPlugin(isEsm);
   const build = makeBuildStub();
   expect(plugin.setup(build)).toBeUndefined();
   return build.initialOptions.banner?.['js'] ?? '';

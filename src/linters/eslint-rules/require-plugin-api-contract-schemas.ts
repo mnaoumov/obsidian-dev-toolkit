@@ -242,7 +242,7 @@ function resolveConstInit(node: TSESTree.Identifier, context: Rule.RuleContext):
  */
 function resolveObjectLiteral(node: TSESTree.Node, context: Rule.RuleContext): null | TSESTree.ObjectExpression {
   const visitedNodes = new Set<TSESTree.Node>();
-  let currentNode: TSESTree.Node = node;
+  let currentNode = node;
 
   while (!visitedNodes.has(currentNode)) {
     visitedNodes.add(currentNode);
