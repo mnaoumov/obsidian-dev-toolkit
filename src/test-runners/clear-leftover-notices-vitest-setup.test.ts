@@ -23,6 +23,14 @@ vi.mock('vitest', async (importOriginal) => ({
   inject: mocks.inject
 }));
 
+interface NoticeClassFake {
+  readonly onPileChange?: (pile: unknown) => void;
+  readonly updatePile?: () => void;
+}
+
+// Without the statics it is the class of Obsidian before 1.16.0.
+let noticeClass: NoticeClassFake = {};
+
 const popoutDocument = document.implementation.createHTMLDocument();
 
 function addNotice(noticeDocument: Document, text: string): void {
@@ -63,9 +71,28 @@ describe('clear-leftover-notices-vitest-setup', () => {
     vi.stubGlobal('activeDocument', document);
     mocks.inject.mockReset().mockImplementation((key) => key === 'temporaryVaultPath' ? '/vault' : undefined);
     mocks.evalInObsidian.mockReset().mockImplementation(async (params) => {
-      // The callback takes no argument: it reads the renderer's globals, which `jsdom` stands in for.
-      return await (params.callback as () => Promise<never>)();
+      // The rest the callback reads are the renderer's globals, which `jsdom` stands in for.
+      return await (params.callback as (context: unknown) => Promise<never>)({ obsidianModule: { Notice: noticeClass } });
     });
+    noticeClass = {};
+  });
+
+  it('should hide every notice of the pile a phone keeps, and put the listener of Obsidian back', async () => {
+    const pile = [{ hide: vi.fn<() => void>() }, { hide: vi.fn<() => void>() }];
+    const onPileChange = vi.fn<(pile: unknown) => void>();
+    noticeClass = {
+      onPileChange,
+      updatePile(): void {
+        noticeClass.onPileChange?.(pile);
+      }
+    };
+    await startTestFile();
+    expect(pile.map((notice) => notice.hide.mock.calls.length)).toEqual([0, 0]);
+
+    await startTestFile();
+    expect(pile.map((notice) => notice.hide.mock.calls.length)).toEqual([1, 1]);
+    expect(noticeClass.onPileChange).toBe(onPileChange);
+    expect(onPileChange).not.toHaveBeenCalled();
   });
 
   it('should keep the notices of the startup for the first test file', async () => {

@@ -11,9 +11,10 @@ const BUTTON_CLASS_NAME = 'leftover-notice-button';
 
 /**
  * What a file did: `clicked` the button the other file left, or, as the first of the two, `left` a button under a
- * notice. `uncovered` is a fixture that proves nothing, because its notice does not cover its button.
+ * notice. `buried` is a cleared notice that still hides the next one, as Obsidian Mobile shows one notice at a time.
+ * `uncovered` is a fixture that proves nothing, because its notice does not cover its button.
  */
-export type LeftoverNoticeOutcome = 'clicked' | 'left' | 'uncovered';
+export type LeftoverNoticeOutcome = 'buried' | 'clicked' | 'left' | 'uncovered';
 
 /**
  * Clicks the button the other file left under a notice. When there is none, leaves a button under a sticky notice.
@@ -34,7 +35,11 @@ export async function clickLeftoverButtonOrLeaveOne(): Promise<LeftoverNoticeOut
         // The event arrives a moment after the input is sent.
         await waitUntil({ message: 'the click on the button the other file left', predicate: () => isClicked });
         leftoverButtonEl.remove();
-        return 'clicked';
+
+        const nextNotice = new Notice('Raised after the cleanup', 0);
+        const { visibility } = getComputedStyle(nextNotice.messageEl);
+        nextNotice.hide();
+        return visibility === 'visible' ? 'clicked' : 'buried';
       }
 
       const { messageEl } = new Notice('Left by a test file', 0);

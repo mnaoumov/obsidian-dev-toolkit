@@ -874,7 +874,8 @@ describe('defineObsidianPluginVitestConfig project isolation', { timeout: PROJEC
   });
 
   it('should sort the files of a serial project by size, then by path, and leave a parallel project alone', async () => {
-    vi.stubEnv('VITEST_MAX_WORKERS', '2');
+    // One worker, as on a small machine, does not make the unit project a serial one.
+    vi.stubEnv('VITEST_MAX_WORKERS', '1');
     const folder = mkdtempSync(join(tmpdir(), 'obsidian-vitest-sort-'));
     mkdirSync(join(folder, 'src'));
     for (const [name, size] of [['small', 10], ['medium-b', 20], ['medium-a', 20], ['large', 30]] as const) {

@@ -9,6 +9,8 @@ const ESLINT_TYPECHECK_TEST_FILES = 'src/linters/eslint-rules/*.test.ts';
 const INTEGRATION_TEST_FILES = 'src/**/*.integration.test.ts';
 // The suites that load a build in a real Obsidian, which CI does not have.
 const OBSIDIAN_INTEGRATION_TEST_FILES = 'src/**/*.obsidian.integration.test.ts';
+// The suites that switch the desktop window to the mobile layout, which reloads it under any other suite of the project.
+const MOBILE_LAYOUT_TEST_FILES = 'src/**/*.mobile-layout.obsidian.integration.test.ts';
 
 // Every `@typescript-eslint/rule-tester` case builds a type-aware program, so these run one file at a time in a
 // shared worker; see docs/agents/unit-tests.md on why a timeout here is machine load rather than a broken rule.
@@ -83,7 +85,7 @@ const config = defineLibraryVitestConfig({
     {
       test: {
         environment: 'node',
-        exclude: [...DEFAULT_VITEST_TEST_EXCLUDE],
+        exclude: [...DEFAULT_VITEST_TEST_EXCLUDE, MOBILE_LAYOUT_TEST_FILES],
         fileParallelism: false,
         // An empty vault in an owned Obsidian: each case installs the plugin it built itself.
         globalSetup: ['obsidian-integration-testing/vitest-global-setup-no-plugin'],
@@ -99,6 +101,22 @@ const config = defineLibraryVitestConfig({
     {
       test: {
         environment: 'node',
+        exclude: [...DEFAULT_VITEST_TEST_EXCLUDE],
+        fileParallelism: false,
+        globalSetup: ['obsidian-integration-testing/vitest-global-setup-no-plugin'],
+        hookTimeout: BIG_TIMEOUT_IN_MILLISECONDS,
+        include: [MOBILE_LAYOUT_TEST_FILES],
+        // Under the desktop project's name, so `test:integration:obsidian` runs it too.
+        name: 'obsidian-integration-tests:mobile-layout',
+        server: SHARED_SERVER,
+        setupFiles: ['obsidian-integration-testing/vitest-setup'],
+        // Each switch of the layout reloads the window.
+        testTimeout: ANDROID_TIMEOUT_IN_MILLISECONDS
+      }
+    },
+    {
+      test: {
+        environment: 'node',
         // The same suites on Obsidian Mobile: the harness starts Appium and boots the emulator itself.
         environmentOptions: {
           obsidianTransport: {
@@ -107,7 +125,7 @@ const config = defineLibraryVitestConfig({
             type: 'obsidian-android-appium'
           }
         },
-        exclude: [...DEFAULT_VITEST_TEST_EXCLUDE],
+        exclude: [...DEFAULT_VITEST_TEST_EXCLUDE, MOBILE_LAYOUT_TEST_FILES],
         fileParallelism: false,
         globalSetup: ['obsidian-integration-testing/vitest-global-setup-no-plugin'],
         hookTimeout: ANDROID_HOOK_TIMEOUT_IN_MILLISECONDS,

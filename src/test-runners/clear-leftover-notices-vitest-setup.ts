@@ -52,7 +52,7 @@ async function clearLeftoverNotices(): Promise<void> {
 
   try {
     await evalInObsidian({
-      callback(): void {
+      callback({ obsidianModule: { Notice } }): void {
         const obsidianDevToolkitWindow = window as ObsidianDevToolkitWindow;
         obsidianDevToolkitWindow.__obsidianDevToolkit ??= {};
         const namespace = obsidianDevToolkitWindow.__obsidianDevToolkit;
@@ -68,6 +68,24 @@ async function clearLeftoverNotices(): Promise<void> {
           for (const noticeEl of noticeDocument.querySelectorAll('.notice')) {
             noticeEl.remove();
           }
+        }
+
+        // A phone shows the top notice of its pile alone, and only `hide()` takes one out of it: a notice whose element
+        // is gone would keep the next one invisible. It is the class that knows them, and it tells them on a change.
+        // Obsidian before 1.16.0 has no pile.
+        if (!('updatePile' in Notice)) {
+          return;
+        }
+
+        let pile: InstanceType<typeof Notice>[] = [];
+        const { onPileChange } = Notice;
+        Notice.onPileChange = (changedPile): void => {
+          pile = changedPile;
+        };
+        Notice.updatePile();
+        Notice.onPileChange = onPileChange;
+        for (const notice of pile) {
+          notice.hide();
         }
       }
     });

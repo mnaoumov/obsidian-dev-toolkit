@@ -512,10 +512,8 @@ export function defineObsidianPluginVitestConfig(options: DefineObsidianPluginVi
       configureVitest({ project, vitest }): void {
         // Vitest 5 applies VITEST_MAX_WORKERS after fileParallelism has limited the worker count.
         // Restore that limit on the resolved project, including custom projects that share a vault.
-        // The runtime retains this input even though ResolvedConfig omits it from its type.
-        const projectConfig: Pick<ObsidianPluginVitestProjectConfig, 'fileParallelism'> & typeof project.config = project.config;
-        if (projectConfig.fileParallelism === false) {
-          projectConfig.maxWorkers = 1;
+        if (isSerialProject(project)) {
+          project.config.maxWorkers = 1;
         }
 
         const { sequence } = vitest.config;
@@ -683,6 +681,19 @@ function isLinuxCiRunner(): boolean {
 }
 
 /**
+ * Tells whether the files of a project must not overlap. One worker alone does not say so: a small machine gives every
+ * project one.
+ *
+ * @param project - The resolved project.
+ * @returns Whether the project turns `fileParallelism` off.
+ */
+function isSerialProject(project: TestProject): boolean {
+  // The runtime retains this input even though ResolvedConfig omits it from its type.
+  const projectConfig: Pick<ObsidianPluginVitestProjectConfig, 'fileParallelism'> & typeof project.config = project.config;
+  return projectConfig.fileParallelism === false;
+}
+
+/**
  * Puts the files of each serial project in one fixed order, the largest first, and leaves the other projects alone.
  *
  * It is the order `vitest` itself uses while it has no timings, so the one a fresh CI checkout gets. With timings of an
@@ -696,8 +707,7 @@ function isLinuxCiRunner(): boolean {
 function sortSerialProjectFiles(files: readonly TestSpecification[]): TestSpecification[] {
   const serialFilesByProject = new Map<TestProject, TestSpecification[]>();
   for (const { project } of files) {
-    // The one worker is what `configureVitest` above gives a project whose files must not overlap.
-    if (project.config.maxWorkers !== 1 || serialFilesByProject.has(project)) {
+    if (!isSerialProject(project) || serialFilesByProject.has(project)) {
       continue;
     }
 
