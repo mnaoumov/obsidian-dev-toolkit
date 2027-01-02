@@ -16,8 +16,9 @@
  */
 
 import { wrapCliTask } from '@mnaoumov/typescript-dev-toolkit/cli-utils';
+import { resolveNativeTscCommand } from '@mnaoumov/typescript-dev-toolkit/native-typescript';
 import { execFromRoot } from '@mnaoumov/typescript-dev-toolkit/root';
 
 await wrapCliTask(async () => {
-  await execFromRoot('tsc --project ./tsconfig.templates.json');
+  await execFromRoot([...resolveNativeTscCommand(), '--project', './tsconfig.templates.json']);
 });

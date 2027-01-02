@@ -110,9 +110,10 @@
     },
     "typescript": {
       "section": "dependencies",
-      "why": "TypeScript 7 (tsgo) breaks this toolchain: @typescript-eslint's parser crashes on the native API, so type-aware ESLint cannot run on 7. @typescript-eslint peer-requires the range below, so 6.x is the last usable major. Propagates to the whole tree via overrides.typescript = $typescript.",
+      "why": "TypeScript 6 stays installed for everything that reads the compiler API: typescript-eslint (peer range below), typedoc (up to 6.0.x), ts-jest, ts-morph, and the modules of this package that import `typescript`. TypeScript 7.1 has an API again, but a new one (`typescript/sync`, `typescript/ast`), so that code is ported, not bumped. Type checking and declaration output already run on 7, through the @typescript/native dependency of @mnaoumov/typescript-dev-toolkit 19. Propagates to the whole tree via overrides.typescript = $typescript, which does not catch that alias.",
       "check": "node -e \"process.stdout.write(require('typescript-eslint/package.json').peerDependencies.typescript)\"",
-      "expect": ">=4.8.4 <6.1.0"
+      "expect": ">=4.8.4 <6.1.0",
+      "manualCheck": "Move to 7 alone when @mnaoumov/typescript-dev-toolkit does, and port the imports of `typescript` in src/ and scripts/ with it."
     }
   }
 }
