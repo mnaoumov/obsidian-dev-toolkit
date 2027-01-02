@@ -44,6 +44,7 @@ await wrapCliTask(() =>
       'integration-test-vitest-global-setup',
       'jest-setup',
       'test-runners/after-layout-ready-vitest-global-setup',
+      'test-runners/clear-leftover-notices-vitest-setup',
       'test-runners/integration-test-plugin',
       'test-runners/plugin-data-vitest-global-setup',
       'vitest-setup'
