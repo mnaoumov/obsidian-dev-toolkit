@@ -92,7 +92,7 @@ const config = defineLibraryVitestConfig({
         // Not `integration-tests:obsidian`: `test:integration` selects `integration-tests:*` too, and CI runs it.
         name: 'obsidian-integration-tests',
         server: SHARED_SERVER,
-        setupFiles: ['obsidian-integration-testing/vitest-setup'],
+        setupFiles: ['obsidian-integration-testing/vitest-setup', './src/test-runners/clear-leftover-notices-vitest-setup.ts'],
         testTimeout: BIG_TIMEOUT_IN_MILLISECONDS
       }
     },
@@ -115,7 +115,7 @@ const config = defineLibraryVitestConfig({
         // Not `obsidian-integration-tests:android`: the desktop script's `test()` selects `<name>:*` too.
         name: 'obsidian-android-integration-tests',
         server: SHARED_SERVER,
-        setupFiles: ['obsidian-integration-testing/vitest-setup'],
+        setupFiles: ['obsidian-integration-testing/vitest-setup', './src/test-runners/clear-leftover-notices-vitest-setup.ts'],
         testTimeout: ANDROID_TIMEOUT_IN_MILLISECONDS
       }
     },
